@@ -1,3 +1,11 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# GDExtension stuff
+*.o
+*.obj
+*.a
+.sconsign.dblite
+.godot/
+bin/~*

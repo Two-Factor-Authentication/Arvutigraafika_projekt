@@ -1,0 +1,3 @@
+[submodule "sound-visualizer/extension/godot-cpp"]
+	path = sound-visualizer/extension/godot-cpp
+	url = https://github.com/godotengine/godot-cpp

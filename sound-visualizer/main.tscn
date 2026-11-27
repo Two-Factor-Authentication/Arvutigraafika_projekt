@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://c1lth7enh7y44"]
+
+[ext_resource type="Script" uid="uid://b66jkl028v8x0" path="res://main.gd" id="1_0xm2m"]
+[ext_resource type="AudioStream" uid="uid://ptj48qadox18" path="res://fixed.ogg" id="2_0xm2m"]
+
+[node name="Node" type="Node" unique_id=114120127]
+script = ExtResource("1_0xm2m")
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=584494503]
+stream = ExtResource("2_0xm2m")
+autoplay = true
+bus = &"Music"
+
+[node name="AudioAnalyzer" type="Node" parent="." unique_id=788963402]
