@@ -1,6 +1,7 @@
 #pragma once
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/audio_effect_capture.hpp>
+#include <vector>
 
 using namespace godot;
 
@@ -11,6 +12,8 @@ private:
     String bus_name = "Music";
     Ref<AudioEffectCapture> capture;
     float peak = 0.f;
+    int window_size = 2048;
+    std::vector<float> window;
 
     void find_capture();
 
@@ -19,8 +22,13 @@ protected:
 
 public:
     void _process(double delta) override;
+    AudioAnalyzer();
 
     void set_bus_name(const String &n) { bus_name = n; capture.unref(); }
     String get_bus_name() const { return bus_name; }
+
     float get_peak() const { return peak; }
+    
+    void set_window_size(int size);
+    int get_window_size() const { return window_size; }
 };
