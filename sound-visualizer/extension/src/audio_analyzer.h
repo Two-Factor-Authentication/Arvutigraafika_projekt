@@ -15,6 +15,7 @@ private:
     float peak = 0.f;
     float loudness = 0.f;
 
+    float db_floor = -60.f;
     int window_size = 2048;
     std::vector<float> window;
 
@@ -35,6 +36,9 @@ public:
 
     float get_loudness() const { return loudness; }
     float get_peak() const { return peak; }
+
+    void set_db_floor(float value);
+    float get_db_floor() const { return db_floor; }
 
     void set_window_size(int size);
     int get_window_size() const { return window_size; }

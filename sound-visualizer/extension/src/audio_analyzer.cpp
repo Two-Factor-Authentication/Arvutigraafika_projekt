@@ -6,6 +6,9 @@
 #include <cmath>
 #include <algorithm>
 
+static constexpr float MIN_LEVEL = 1e-6;
+static constexpr float dB_FLOOR = -60;
+
 static float stereo_to_mono(Vector2 s)
 {
     return (s.x + s.y) / 2;
@@ -31,20 +34,33 @@ static float calculate_peak(const PackedVector2Array &frames)
     return frame_max;
 }
 
-static float calculate_loudness(const std::vector<float> &window)
+static float calculate_loudness(const std::vector<float> &window, float db_floor)
 {
     float sum = 0;
     for (float i : window)
     {
-        sum += std::fabs(i);
+        sum += i * i;
     }
 
-    return sum / (float)window.size();
+    float level_rms = std::sqrt(sum / (float)window.size());
+
+    float level_dB = 20 * std::log10(std::max(level_rms, MIN_LEVEL));
+
+    float level_normalized = std::clamp((level_dB - db_floor) / -db_floor, 0.f, 1.f);
+
+    return level_normalized;
 }
 
 AudioAnalyzer::AudioAnalyzer()
 {
     window.resize(window_size);
+}
+
+void AudioAnalyzer::set_db_floor(float value)
+{
+    ERR_FAIL_COND_MSG(value < -100.f || value > -10.f,
+                      "db_floor must be between -100 and -10 dB.");
+    db_floor = value;
 }
 
 void AudioAnalyzer::set_window_size(int size)
@@ -68,6 +84,12 @@ void AudioAnalyzer::_bind_methods()
     ADD_PROPERTY(
         PropertyInfo(Variant::INT, "window_size", PROPERTY_HINT_ENUM, "512:512,1024:1024,2048:2048,4096:4096,8192:8192"),
         "set_window_size", "get_window_size");
+
+    ClassDB::bind_method(D_METHOD("set_db_floor", "db"), &AudioAnalyzer::set_db_floor);
+    ClassDB::bind_method(D_METHOD("get_db_floor"), &AudioAnalyzer::get_db_floor);
+    ADD_PROPERTY(
+        PropertyInfo(Variant::FLOAT, "db_floor", PROPERTY_HINT_RANGE, "-100,-10,1,suffix:dB"),
+        "set_db_floor", "get_db_floor");
 }
 
 void AudioAnalyzer::_process(double delta)
@@ -101,7 +123,7 @@ void AudioAnalyzer::_process(double delta)
 
     // Calculations
     peak = calculate_peak(frames);
-    loudness = calculate_loudness(window);
+    loudness = calculate_loudness(window, db_floor);
 }
 
 void AudioAnalyzer::find_capture()
