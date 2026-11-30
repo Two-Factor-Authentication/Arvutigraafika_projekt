@@ -18,9 +18,11 @@ private:
     float db_floor = -60.f;
     int window_size = 2048;
     std::vector<float> window;
+    std::vector<float> hann_coefficients;
 
     void find_capture();
     void push_samples(const PackedVector2Array &frames);
+    void build_hann();
 
 
 

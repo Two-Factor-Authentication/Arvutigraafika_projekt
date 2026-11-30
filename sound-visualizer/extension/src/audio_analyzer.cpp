@@ -7,7 +7,7 @@
 #include <algorithm>
 
 static constexpr float MIN_LEVEL = 1e-6;
-static constexpr float dB_FLOOR = -60;
+static constexpr float PI = 3.14159265358979f;
 
 static float stereo_to_mono(Vector2 s)
 {
@@ -54,6 +54,7 @@ static float calculate_loudness(const std::vector<float> &window, float db_floor
 AudioAnalyzer::AudioAnalyzer()
 {
     window.resize(window_size);
+    build_hann();
 }
 
 void AudioAnalyzer::set_db_floor(float value)
@@ -72,6 +73,7 @@ void AudioAnalyzer::set_window_size(int size)
                       "window_size must be a power of two between 512 and 8192.");
 
     window_size = size;
+    build_hann();
     window.assign(window_size, 0.f);
 }
 
@@ -174,5 +176,15 @@ void AudioAnalyzer::push_samples(const PackedVector2Array &frames)
         {
             window[kept + j] = stereo_to_mono(frames[j]);
         }
+    }
+}
+
+void AudioAnalyzer::build_hann()
+{
+    hann_coefficients.resize(window_size);
+
+    for (int i = 0; i < window_size; i++)
+    {
+        hann_coefficients[i] = 0.5f * (1 - std::cos(2 * PI * (float)i / (window_size - 1)));
     }
 }
