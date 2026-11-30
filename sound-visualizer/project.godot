@@ -18,11 +18,20 @@ config/icon="res://icon.svg"
 [audio]
 
 buses/default_bus_layout="uid://qptgfp6luglb"
+driver/enable_input=true
+
+[autoload]
+
+PhantomCameraManager="*uid://duq6jhf6unyis"
 
 [display]
 
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/phantom_camera/plugin.cfg")
 
 [physics]
 
@@ -31,3 +40,10 @@ window/stretch/aspect="expand"
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+
+[shader_globals]
+
+current_peak={
+"type": "float",
+"value": 0.0
+}
