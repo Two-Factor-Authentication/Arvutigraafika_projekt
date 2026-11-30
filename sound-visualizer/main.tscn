@@ -11,4 +11,4 @@ stream = ExtResource("2_0xm2m")
 autoplay = true
 bus = &"Music"
 
-[node name="AudioAnalyzer" type="AudioAnalyzer" parent="." unique_id=1580076493]
+[node name="AudioAnalyzer" type="AudioAnalyzer" parent="." unique_id=516823316]
