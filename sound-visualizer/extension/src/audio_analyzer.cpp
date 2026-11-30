@@ -2,6 +2,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/audio_server.hpp>
+#include <godot_cpp/core/property_info.hpp>
 
 #include <cmath>
 #include <algorithm>
@@ -64,6 +65,22 @@ void AudioAnalyzer::set_db_floor(float value)
     db_floor = value;
 }
 
+void AudioAnalyzer::set_bus_name(const String &n)
+{
+    // Ignores redundant bus changes
+    if (bus_name == n)
+    {
+        return;
+    }
+
+    // Clears cached capture and stale audio values
+    bus_name = n;
+    capture.unref();
+    peak = 0.f;
+    loudness = 0.f;
+    std::fill(window.begin(), window.end(), 0.f);
+}
+
 void AudioAnalyzer::set_window_size(int size)
 {
     bool in_range = size >= 512 && size <= 8192;
@@ -81,6 +98,12 @@ void AudioAnalyzer::_bind_methods()
 {
     ClassDB::bind_method(D_METHOD("get_loudness"), &AudioAnalyzer::get_loudness);
     ClassDB::bind_method(D_METHOD("get_peak"), &AudioAnalyzer::get_peak);
+
+    ClassDB::bind_method(D_METHOD("set_bus_name", "name"), &AudioAnalyzer::set_bus_name);
+    ClassDB::bind_method(D_METHOD("get_bus_name"), &AudioAnalyzer::get_bus_name);
+    ADD_PROPERTY(
+        PropertyInfo(Variant::STRING, "bus_name"),
+        "set_bus_name", "get_bus_name");
     ClassDB::bind_method(D_METHOD("set_window_size", "size"), &AudioAnalyzer::set_window_size);
     ClassDB::bind_method(D_METHOD("get_window_size"), &AudioAnalyzer::get_window_size);
     ADD_PROPERTY(
@@ -92,6 +115,24 @@ void AudioAnalyzer::_bind_methods()
     ADD_PROPERTY(
         PropertyInfo(Variant::FLOAT, "db_floor", PROPERTY_HINT_RANGE, "-100,-10,1,suffix:dB"),
         "set_db_floor", "get_db_floor");
+}
+
+void AudioAnalyzer::_ready()
+{
+    // Refreshes Inspector bus dropdown when buses change in editor
+    if (Engine::get_singleton()->is_editor_hint())
+    {
+        AudioServer *as = AudioServer::get_singleton();
+        if (as != nullptr)
+        {
+            // Avoids duplicate connections if _ready runs again
+            Callable cb(this, "notify_property_list_changed");
+            if (!as->is_connected("bus_layout_changed", cb))
+            {
+                as->connect("bus_layout_changed", cb);
+            }
+        }
+    }
 }
 
 void AudioAnalyzer::_process(double delta)
@@ -186,5 +227,34 @@ void AudioAnalyzer::build_hann()
     for (int i = 0; i < window_size; i++)
     {
         hann_coefficients[i] = 0.5f * (1 - std::cos(2 * PI * (float)i / (window_size - 1)));
+    }
+}
+
+void AudioAnalyzer::_validate_property(PropertyInfo &p_property) const
+{
+    if (p_property.name == StringName("bus_name"))
+    {
+        // Checks AudioServer instance
+        AudioServer *as = AudioServer::get_singleton();
+        if (as == nullptr)
+        {
+            return;
+        }
+
+        // Creates bus list
+        String options;
+        int bus_count = as->get_bus_count();
+        for (int i = 0; i < bus_count; i++)
+        {
+            if (i > 0)
+            {
+                options += ",";
+            }
+            options += as->get_bus_name(i);
+        }
+
+        // Applies bus list as enum hint
+        p_property.hint = PROPERTY_HINT_ENUM;
+        p_property.hint_string = options;
     }
 }

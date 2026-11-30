@@ -25,15 +25,16 @@ private:
     void build_hann();
 
 
-
 protected:
     static void _bind_methods();
+    void _validate_property(PropertyInfo &p_property) const;
 
 public:
+    void _ready() override;
     void _process(double delta) override;
     AudioAnalyzer();
 
-    void set_bus_name(const String &n) { bus_name = n; capture.unref(); }
+    void set_bus_name(const String &n);
     String get_bus_name() const { return bus_name; }
 
     float get_loudness() const { return loudness; }
