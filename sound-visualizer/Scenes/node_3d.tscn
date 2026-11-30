@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://bs4rn08o7yqnp"]
 
-[ext_resource type="Script" uid="uid://bgjk0ggydcqwt" path="res://mesh_instance_3d.gd" id="1_a202f"]
-[ext_resource type="Shader" uid="uid://jf62wm4eetxs" path="res://cochleagram_sphere.gdshader.gdshader" id="1_noarx"]
-[ext_resource type="AudioStream" uid="uid://jsc8b88btvdg" path="res://sample-15s.wav" id="3_a0tk4"]
+[ext_resource type="Script" uid="uid://bgjk0ggydcqwt" path="res://Scripts/mesh_instance_3d.gd" id="1_a202f"]
+[ext_resource type="Shader" uid="uid://jf62wm4eetxs" path="res://Shaders/cochleagram_sphere.gdshader.gdshader" id="1_noarx"]
+[ext_resource type="AudioStream" uid="uid://jsc8b88btvdg" path="res://Audio/sample-15s.wav" id="3_a0tk4"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_dhv5v"]
 
