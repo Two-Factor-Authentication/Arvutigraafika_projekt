@@ -47,3 +47,7 @@ current_peak={
 "type": "float",
 "value": 0.0
 }
+current_loudness={
+"type": "float",
+"value": 0.0
+}

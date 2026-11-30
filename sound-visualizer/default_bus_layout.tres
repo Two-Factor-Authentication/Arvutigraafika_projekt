@@ -14,7 +14,6 @@ resource_name = "Record"
 resource_name = "Capture"
 
 [resource]
-bus/0/send = &"New Bus"
 bus/0/effect/0/effect = SubResource("AudioEffectSpectrumAnalyzer_j3pel")
 bus/0/effect/0/enabled = true
 bus/1/name = &"Music"

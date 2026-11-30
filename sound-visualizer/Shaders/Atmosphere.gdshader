@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled, specular_disabled;
 
 global uniform float current_peak;
+global uniform float current_loudness;
 group_uniforms audio;
 // Value used for maxing out how much the peak value is used
 uniform float max_peak : hint_range(0.0, 1.0) = 0.2;
@@ -33,7 +34,7 @@ varying vec3 v_local;
 varying float peak_effect;
 
 void vertex() {
-	peak_effect = min(max_peak, pow(current_peak, 3));
+	peak_effect = min(max_peak, pow(current_loudness, 3));
 	v_local = NORMAL;
 	VERTEX += NORMAL * grow;
 	VERTEX += NORMAL * peak_effect* peak_scale_mult;

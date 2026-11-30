@@ -1,6 +1,7 @@
 shader_type spatial;
 
 global uniform float current_peak;
+global uniform float current_loudness;
 uniform vec4 mat_color : source_color = vec4(1.0, 0.0, 0.0, 1.0);
 uniform float initial_color_mult : hint_range(0.0, 1.0) = 0.5;
 
@@ -12,7 +13,7 @@ void vertex() {
 
 void fragment() {
 	
-	ALBEDO =  mat_color.rgb *(initial_color_mult + current_peak* current_peak);
+	ALBEDO =  mat_color.rgb *(initial_color_mult + current_loudness* current_loudness);
 	ALPHA = 1.0f;
 }
 
