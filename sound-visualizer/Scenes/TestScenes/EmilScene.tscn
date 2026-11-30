@@ -1,34 +1,86 @@
 [gd_scene format=3 uid="uid://d4b8ttn3ofb1m"]
 
 [ext_resource type="Shader" uid="uid://da24dia0otmca" path="res://Shaders/EmilScene.gdshader" id="1_htaxf"]
-[ext_resource type="PackedScene" uid="uid://c1lth7enh7y44" path="res://main.tscn" id="1_q7xlq"]
+[ext_resource type="Script" uid="uid://b66jkl028v8x0" path="res://main.gd" id="1_tu86s"]
+[ext_resource type="Shader" uid="uid://bf23acwe3a2on" path="res://Shaders/Atmosphere.gdshader" id="2_t701g"]
+[ext_resource type="AudioStream" uid="uid://ptj48qadox18" path="res://fixed.ogg" id="2_tu86s"]
 
 [sub_resource type="Environment" id="Environment_g4v7s"]
 background_energy_multiplier = 0.2
+glow_enabled = true
+glow_bloom = 0.5
+
+[sub_resource type="GDScript" id="GDScript_ovqmq"]
+
+[sub_resource type="AudioStreamMicrophone" id="AudioStreamMicrophone_j3pel"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_htaxf"]
 render_priority = 0
 shader = ExtResource("1_htaxf")
 shader_parameter/mat_color = Color(0.8156863, 0, 0, 1)
+shader_parameter/initial_color_mult = 0.0
 
-[sub_resource type="GDScript" id="GDScript_ovqmq"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_t701g"]
+render_priority = 2
+shader = ExtResource("2_t701g")
+shader_parameter/max_peak = 0.30000001425
+shader_parameter/peak_scale_mult = 0.10000000475
+shader_parameter/intensity = 0.30000001425
+shader_parameter/rim_power = 2.2
+shader_parameter/tint_amount = 0.3
+shader_parameter/grow = 0.012
+shader_parameter/pulse_speed = 8.00000038
+shader_parameter/atmosphere_color = Color(0.50335974, 0.6695838, 1, 1)
+shader_parameter/glow_color = Color(0.8024669, 0.81978935, 1, 1)
+shader_parameter/glow_energy = 2.000000095
 
 [node name="EmilScene" type="Node3D" unique_id=1490145422]
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=747516943]
 transform = Transform3D(0.86893064, 0.2476864, -0.42849854, 0.1518408, 0.6906116, 0.70710677, 0.4710668, -0.6794903, 0.5624847, 0, 2.0783458, 0)
-light_energy = 0.683
+light_energy = 16.0
 light_specular = 2.426
 sky_mode = 1
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1629785345]
 environment = SubResource("Environment_g4v7s")
 
-[node name="CSGSphere3D" type="CSGSphere3D" parent="." unique_id=1692558863]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.7114439)
-material_override = SubResource("ShaderMaterial_htaxf")
-
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1135351357]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.122, 4.267)
+projection = 1
 script = SubResource("GDScript_ovqmq")
 
-[node name="AudioDude" parent="." unique_id=114120127 instance=ExtResource("1_q7xlq")]
+[node name="AudioDude" type="Node" parent="." unique_id=114120127]
+script = ExtResource("1_tu86s")
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="AudioDude" unique_id=584494503]
+stream = ExtResource("2_tu86s")
+autoplay = true
+bus = &"Music"
+
+[node name="AudioAnalyzer" type="AudioAnalyzer" parent="AudioDude" unique_id=1580076493]
+
+[node name="AudioDude2" type="Node" parent="." unique_id=1843566024]
+process_mode = 4
+script = ExtResource("1_tu86s")
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="AudioDude2" unique_id=1758248914]
+stream = SubResource("AudioStreamMicrophone_j3pel")
+volume_db = 10.0
+autoplay = true
+bus = &"Record"
+
+[node name="AudioAnalyzer" type="AudioAnalyzer" parent="AudioDude2" unique_id=1914291837]
+
+[node name="Planet" type="Node3D" parent="." unique_id=1173374157]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, -1, -1)
+
+[node name="CSGSphere3D" type="CSGSphere3D" parent="Planet" unique_id=1692558863]
+material_override = SubResource("ShaderMaterial_htaxf")
+radial_segments = 24
+rings = 12
+
+[node name="CSGSphere3D2" type="CSGSphere3D" parent="Planet" unique_id=1454371607]
+material_override = SubResource("ShaderMaterial_t701g")
+radial_segments = 24
+rings = 12
