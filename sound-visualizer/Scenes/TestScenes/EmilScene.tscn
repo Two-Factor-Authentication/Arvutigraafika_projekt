@@ -38,7 +38,6 @@ shader_parameter/glow_energy = 2.000000095
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=747516943]
 transform = Transform3D(0.86893064, 0.2476864, -0.42849854, 0.1518408, 0.6906116, 0.70710677, 0.4710668, -0.6794903, 0.5624847, 0, 2.0783458, 0)
-light_energy = 16.0
 light_specular = 2.426
 sky_mode = 1
 
