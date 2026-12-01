@@ -4,7 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D height_map : filter_linear, repeat_disable;
 uniform vec2 tex_size = vec2(256.0, 64.0);
 uniform float head_uv = 0.0;
-uniform float displacement_scale : hint_range(0.0, 0.5) = 0.22;
+uniform float displacement_scale : hint_range(0.0, 1.0) = 0.35;
 // Shifts where new audio erupts along the front arc (0.0 = center front, -0.15 = lower front).
 uniform float front_offset : hint_range(-0.5, 0.5) = -0.10;
 uniform vec3 base_color : source_color = vec3(0.85, 0.85, 0.85);
@@ -14,11 +14,11 @@ float sample_height(float u_time, float v_freq) {
 	// Ring-buffer lookup: u_time = 0 is newest (front), increasing u_time moves up & away
 	float sample_u = fract(head_uv - u_time);
 	float clamped_v = clamp(v_freq, 0.0, 1.0);
-	float raw = texture(height_map, vec2(sample_u, clamped_v)).r;
+	float raw = textureLod(height_map, vec2(sample_u, clamped_v), 0.0).r;
 
 	// Smoothly ramp in at the front eruption line and flatten old data before it wraps under
 	float front_fade = smoothstep(0.0, 0.03, u_time);
-	float back_fade = smoothstep(1.0, 0.88, u_time);
+	float back_fade = 1.0 - smoothstep(0.88, 1.0, u_time);
 
 	// Taper height to 0 at left/right poles to prevent pinching artifacts
 	float pole_taper = sin(clamped_v * PI);
@@ -54,7 +54,7 @@ void vertex() {
 		NORMAL = normalize(cross(d_v, d_u));
 	}
 
-	VERTEX = n * (radius + h_c*2.0);
+	VERTEX = n * (radius + h_c);
 }
 
 void fragment() {
