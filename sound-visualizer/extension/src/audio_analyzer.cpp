@@ -6,15 +6,82 @@
 
 #include <cmath>
 #include <algorithm>
+#include <complex>
+#include <vector>
+#include <utility>
 
+// Smallest audio level used before log10 to avoid -inf
 static constexpr float MIN_LEVEL = 1e-6;
 static constexpr float PI = 3.14159265358979f;
 
+static void fft(std::vector<std::complex<float>> &buf)
+{
+    // Checks if batch size is valid
+    size_t batch_size = buf.size();
+    bool power_of_two = batch_size > 0 && (batch_size & (batch_size - 1)) == 0;
+    if (batch_size == 0 || !power_of_two)
+    {
+        // Leaves the buffer unchanged
+        return;
+    }
+
+    // Bit-Reversal Permutation
+    size_t j = 0;
+    for (size_t i = 0; i < batch_size; i++)
+    {
+        // Swaps once per pair
+        if (i < j) {
+            std::swap(buf[i], buf[j]);
+        }
+
+        // Counts backwards from the top bit
+        size_t bit = batch_size >> 1;
+        while ((j & bit) != 0)
+        {
+            j ^= bit;   // Flips 1 to 0
+            bit >>= 1;  // Moves to next bit right
+        }
+        j |= bit;   // Flips 0 to 1
+    }
+
+    // Butterfly operation
+    // Grows group size from 2 up to the full buffer size
+    for (size_t len = 2; len <= batch_size; len *= 2)
+    {
+        // Size of each already finished half
+        size_t half = len / 2;
+
+        // Goes through every group of this stage
+        for (size_t i = 0; i < batch_size; i += len)
+        {
+            // Pairs element k of the first half with element k of the second half
+            for (size_t k = 0; k < half; k++)
+            {
+                // Rotation that lines up the second half with the first
+                float angle = (-2 * PI * (float)k) / (float)len;
+                std::complex<float> twiddle = std::polar(1.f, angle);
+
+                // Reads both inputs
+                std::complex<float> u = buf[i + k];
+                std::complex<float> v = buf[i + k + half] * twiddle;
+
+                // Sum goes in first half
+                buf[i + k] = u + v;
+                // Difference in second
+                buf[i + k + half] = u - v;
+
+            }
+        }
+    }
+}
+
+// Averages left and right
 static float stereo_to_mono(Vector2 s)
 {
     return (s.x + s.y) / 2;
 }
 
+// Loudest single sample in the batch
 static float calculate_peak(const PackedVector2Array &frames)
 {
     float frame_max = 0;
@@ -54,8 +121,7 @@ static float calculate_loudness(const std::vector<float> &window, float db_floor
 
 AudioAnalyzer::AudioAnalyzer()
 {
-    window.resize(window_size);
-    build_hann();
+    resize_buffers();
 }
 
 void AudioAnalyzer::set_db_floor(float value)
@@ -90,15 +156,16 @@ void AudioAnalyzer::set_window_size(int size)
                       "window_size must be a power of two between 512 and 8192.");
 
     window_size = size;
-    build_hann();
-    window.assign(window_size, 0.f);
+    resize_buffers();
 }
 
 void AudioAnalyzer::_bind_methods()
 {
+    // Calculations
     ClassDB::bind_method(D_METHOD("get_loudness"), &AudioAnalyzer::get_loudness);
     ClassDB::bind_method(D_METHOD("get_peak"), &AudioAnalyzer::get_peak);
 
+    // Properties
     ClassDB::bind_method(D_METHOD("set_bus_name", "name"), &AudioAnalyzer::set_bus_name);
     ClassDB::bind_method(D_METHOD("get_bus_name"), &AudioAnalyzer::get_bus_name);
     ADD_PROPERTY(
@@ -110,6 +177,10 @@ void AudioAnalyzer::_bind_methods()
         PropertyInfo(Variant::INT, "window_size", PROPERTY_HINT_ENUM, "512:512,1024:1024,2048:2048,4096:4096,8192:8192"),
         "set_window_size", "get_window_size");
 
+    // Spectrum
+    ClassDB::bind_method(D_METHOD("get_magnitudes"), &AudioAnalyzer::get_magnitudes);
+    ClassDB::bind_method(D_METHOD("get_bin_hz"), &AudioAnalyzer::get_bin_hz);
+
     ClassDB::bind_method(D_METHOD("set_db_floor", "db"), &AudioAnalyzer::set_db_floor);
     ClassDB::bind_method(D_METHOD("get_db_floor"), &AudioAnalyzer::get_db_floor);
     ADD_PROPERTY(
@@ -119,20 +190,22 @@ void AudioAnalyzer::_bind_methods()
 
 void AudioAnalyzer::_ready()
 {
+    // Stops if the audio server isn't available
+    AudioServer *as = AudioServer::get_singleton();
+    if (as == nullptr)
+    { return; }
+
     // Refreshes Inspector bus dropdown when buses change in editor
     if (Engine::get_singleton()->is_editor_hint())
     {
-        AudioServer *as = AudioServer::get_singleton();
-        if (as != nullptr)
-        {
             // Avoids duplicate connections if _ready runs again
             Callable cb(this, "notify_property_list_changed");
             if (!as->is_connected("bus_layout_changed", cb))
             {
                 as->connect("bus_layout_changed", cb);
             }
-        }
     }
+    sample_rate = as->get_mix_rate();
 }
 
 void AudioAnalyzer::_process(double delta)
@@ -163,6 +236,9 @@ void AudioAnalyzer::_process(double delta)
 
     // Pushes samples to window
     push_samples(frames);
+
+    // Updates spectrum from new window
+    compute_spectrum();
 
     // Calculations
     peak = calculate_peak(frames);
@@ -220,6 +296,7 @@ void AudioAnalyzer::push_samples(const PackedVector2Array &frames)
     }
 }
 
+// Hann window, smooths samples to 0 at both edges
 void AudioAnalyzer::build_hann()
 {
     hann_coefficients.resize(window_size);
@@ -227,6 +304,31 @@ void AudioAnalyzer::build_hann()
     for (int i = 0; i < window_size; i++)
     {
         hann_coefficients[i] = 0.5f * (1 - std::cos(2 * PI * (float)i / (window_size - 1)));
+    }
+}
+
+// Resizes everything that depends on window_size
+void AudioAnalyzer::resize_buffers()
+{
+    build_hann();
+    fft_buf.resize(window_size);
+    magnitudes.resize(window_size / 2);
+    window.assign(window_size, 0.f); // Window restarts as silence
+}
+
+void AudioAnalyzer::compute_spectrum()
+{
+    // Applies Hann window
+    for (int i = 0; i < window_size; i++)
+    {
+        fft_buf[i] = window[i] * hann_coefficients[i];
+    }
+    // Turns samples into frequency bins
+    fft(fft_buf);
+    // Keeps first half only (same as second half)
+    for (int k = 0; k < window_size / 2; k++)
+    {
+        magnitudes[k] = std::abs(fft_buf[k]);
     }
 }
 
@@ -257,4 +359,16 @@ void AudioAnalyzer::_validate_property(PropertyInfo &p_property) const
         p_property.hint = PROPERTY_HINT_ENUM;
         p_property.hint_string = options;
     }
+}
+
+// Copies into Godot array (Godot doesnt support c++ type vectors )
+PackedFloat32Array AudioAnalyzer::get_magnitudes() const
+{
+    PackedFloat32Array PF32A_magnitudes;
+    PF32A_magnitudes.resize(magnitudes.size());
+    for (size_t i = 0; i < magnitudes.size(); i++)
+    {
+        PF32A_magnitudes[i] = magnitudes[i];
+    }
+    return PF32A_magnitudes;
 }

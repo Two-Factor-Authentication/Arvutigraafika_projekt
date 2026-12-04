@@ -2,6 +2,7 @@
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/audio_effect_capture.hpp>
 #include <vector>
+#include <complex>
 
 using namespace godot;
 
@@ -19,11 +20,15 @@ private:
     int window_size = 2048;
     std::vector<float> window;
     std::vector<float> hann_coefficients;
+    std::vector<std::complex<float>> fft_buf; // Complex buffer for the FFT
+    std::vector<float> magnitudes; // Strength of each frequency bin (first half)
+    float sample_rate = 0.f; // Hz
 
     void find_capture();
     void push_samples(const PackedVector2Array &frames);
     void build_hann();
-
+    void resize_buffers();
+    void compute_spectrum();
 
 protected:
     static void _bind_methods();
@@ -39,6 +44,10 @@ public:
 
     float get_loudness() const { return loudness; }
     float get_peak() const { return peak; }
+
+    PackedFloat32Array get_magnitudes() const;
+    // Width of one frequency bin in Hz
+    float get_bin_hz() const { return sample_rate / window_size; }
 
     void set_db_floor(float value);
     float get_db_floor() const { return db_floor; }
