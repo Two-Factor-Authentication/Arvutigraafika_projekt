@@ -8,6 +8,16 @@ static bool is_power_of_two(int n)
     return n > 0 && (n & (n - 1)) == 0;
 }
 
+static inline std::complex<float> complex_multiply(
+    const std::complex<float> &a, const std::complex<float> &b)
+{
+    const float c_real = a.real() * b.real() - a.imag() * b.imag();
+    const float c_imag = a.real() * b.imag() + a.imag() * b.real();
+
+    std::complex<float> c(c_real, c_imag);
+    return c;
+}
+
 // Precomputed rotations for the FFT
 void Fft::build_twiddles()
 {
@@ -81,7 +91,7 @@ void Fft::transform()
 
                 // Reads both inputs
                 std::complex<float> u = fft_buf[i + k];
-                std::complex<float> v = fft_buf[i + k + half] * twiddle;
+                std::complex<float> v = complex_multiply(fft_buf[i + k + half], twiddle);
 
                 // Sum goes in first half
                 fft_buf[i + k] = u + v;
