@@ -169,6 +169,7 @@ void AudioAnalyzer::_bind_methods()
     // Levels
     ClassDB::bind_method(D_METHOD("get_loudness"), &AudioAnalyzer::get_loudness);
     ClassDB::bind_method(D_METHOD("get_peak"), &AudioAnalyzer::get_peak);
+    ClassDB::bind_method(D_METHOD("is_silent"), &AudioAnalyzer::is_silent);
 
     // Spectrum
     ClassDB::bind_method(D_METHOD("get_magnitudes"), &AudioAnalyzer::get_magnitudes);
@@ -482,18 +483,27 @@ void AudioAnalyzer::compute_spectrum()
 // Updates spectral calculations, band levels and levels
 void AudioAnalyzer::update_features()
 {
+    // Levels
+    loudness = calculate_loudness(window, db_floor);
+
     // Spectral calculations
-    float bin_hz = get_bin_hz();
-    centroid = spectral_centroid(magnitudes, bin_hz);
-    spread = spectral_spread(magnitudes, bin_hz, centroid);
+    if (loudness > 0.f)
+    {
+        float bin_hz = get_bin_hz();
+        centroid = spectral_centroid(magnitudes, bin_hz);
+        spread = spectral_spread(magnitudes, bin_hz, centroid);
+    }
+    else
+    {
+        centroid = 0.f;
+        spread = 0.f;
+        flux = 0.f;
+    }
 
     // Band levels
     bass = band_level(BASS_LOW_HZ, BASS_HIGH_HZ);
     mid = band_level(MID_LOW_HZ, MID_HIGH_HZ);
     treble = band_level(TREBLE_LOW_HZ, TREBLE_HIGH_HZ);
-
-    // Levels
-    loudness = calculate_loudness(window, db_floor);
 }
 
 // Converts a frequency to its nearest bin

@@ -90,6 +90,7 @@ public:
     int hop_size() const;
 
     // Levels
+    bool is_silent() const { return loudness <= 0.f; }
     float get_peak() const { return peak; }
     float get_loudness() const { return loudness; }
     float get_bass() const { return bass; }
