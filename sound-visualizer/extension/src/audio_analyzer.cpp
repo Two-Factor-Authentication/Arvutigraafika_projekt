@@ -13,10 +13,16 @@
 // Smallest audio level used before log10 to avoid -inf
 static constexpr float MIN_LEVEL = 1e-6;
 static constexpr float PI = 3.14159265358979f;
+static constexpr float BASS_LOW_HZ = 20.f;
+static constexpr float BASS_HIGH_HZ = 250.f;
+static constexpr float MID_LOW_HZ = BASS_HIGH_HZ;
+static constexpr float MID_HIGH_HZ = 4000.f;
+static constexpr float TREBLE_LOW_HZ = MID_HIGH_HZ;
+static constexpr float TREBLE_HIGH_HZ = 16000.f;
 
 static void fft(std::vector<std::complex<float>> &buf)
 {
-    // Checks if batch size is valid
+    // Checks if buffer size is valid
     size_t batch_size = buf.size();
     bool power_of_two = batch_size > 0 && (batch_size & (batch_size - 1)) == 0;
     if (batch_size == 0 || !power_of_two)
@@ -81,6 +87,12 @@ static float stereo_to_mono(Vector2 s)
     return (s.x + s.y) / 2;
 }
 
+// dB -> 0...1
+static float normalize_db(float dB, float db_floor)
+{
+    return std::clamp((dB - db_floor) / -db_floor, 0.f, 1.f);
+}
+
 // Loudest single sample in the batch
 static float calculate_peak(const PackedVector2Array &frames)
 {
@@ -114,9 +126,31 @@ static float calculate_loudness(const std::vector<float> &window, float db_floor
 
     float level_dB = 20 * std::log10(std::max(level_rms, MIN_LEVEL));
 
-    float level_normalized = std::clamp((level_dB - db_floor) / -db_floor, 0.f, 1.f);
+    float level_normalized = normalize_db(level_dB, db_floor);
 
     return level_normalized;
+}
+
+// Sums power over bins [first_bin, last_bin)
+static float sum_of_bins(const std::vector<float> &magnitudes, int first_bin, int last_bin)
+{
+    float sum = 0;
+    int end = std::min(last_bin, (int)magnitudes.size());
+    for (int k = first_bin; k < end; k++)
+    {
+        sum += magnitudes[k] * magnitudes[k];
+    }
+    return sum;
+}
+
+// Converts a frequency to its nearest bin
+int AudioAnalyzer::hz_to_bin(float freq) const
+{
+    if (sample_rate <= 0) { return 1;}
+    float bin_width = get_bin_hz();
+    int max_bin = window_size / 2 - 1;
+    int bin = std::lround(freq / bin_width);
+    return std::clamp(bin, 1, max_bin);
 }
 
 AudioAnalyzer::AudioAnalyzer()
@@ -144,6 +178,10 @@ void AudioAnalyzer::set_bus_name(const String &n)
     capture.unref();
     peak = 0.f;
     loudness = 0.f;
+    bass = 0.f;
+    mid = 0.f;
+    treble = 0.f;
+    std::fill(magnitudes.begin(), magnitudes.end(), 0.f);
     std::fill(window.begin(), window.end(), 0.f);
 }
 
@@ -186,6 +224,11 @@ void AudioAnalyzer::_bind_methods()
     ADD_PROPERTY(
         PropertyInfo(Variant::FLOAT, "db_floor", PROPERTY_HINT_RANGE, "-100,-10,1,suffix:dB"),
         "set_db_floor", "get_db_floor");
+
+    // Bands
+    ClassDB::bind_method(D_METHOD("get_bass"), &AudioAnalyzer::get_bass);
+    ClassDB::bind_method(D_METHOD("get_mid"), &AudioAnalyzer::get_mid);
+    ClassDB::bind_method(D_METHOD("get_treble"), &AudioAnalyzer::get_treble);
 }
 
 void AudioAnalyzer::_ready()
@@ -239,6 +282,11 @@ void AudioAnalyzer::_process(double delta)
 
     // Updates spectrum from new window
     compute_spectrum();
+
+    // Band levels
+    bass = band_level(BASS_LOW_HZ, BASS_HIGH_HZ);
+    mid = band_level(MID_LOW_HZ, MID_HIGH_HZ);
+    treble = band_level(TREBLE_LOW_HZ, TREBLE_HIGH_HZ);
 
     // Calculations
     peak = calculate_peak(frames);
@@ -300,10 +348,17 @@ void AudioAnalyzer::push_samples(const PackedVector2Array &frames)
 void AudioAnalyzer::build_hann()
 {
     hann_coefficients.resize(window_size);
+    float sum = 0.f;
 
     for (int i = 0; i < window_size; i++)
     {
         hann_coefficients[i] = 0.5f * (1 - std::cos(2 * PI * (float)i / (window_size - 1)));
+        sum += hann_coefficients[i];
+    }
+
+    if (sum > 0) 
+    {
+        spectrum_scale = 2 / sum;
     }
 }
 
@@ -325,10 +380,10 @@ void AudioAnalyzer::compute_spectrum()
     }
     // Turns samples into frequency bins
     fft(fft_buf);
-    // Keeps first half only (same as second half)
+    // Keeps first half only (mirror of second half)
     for (int k = 0; k < window_size / 2; k++)
     {
-        magnitudes[k] = std::abs(fft_buf[k]);
+        magnitudes[k] = std::abs(fft_buf[k]) * spectrum_scale;
     }
 }
 
@@ -361,7 +416,7 @@ void AudioAnalyzer::_validate_property(PropertyInfo &p_property) const
     }
 }
 
-// Copies into Godot array (Godot doesnt support c++ type vectors )
+// Copies into Godot array (Godot doesnt support c++ type vectors)
 PackedFloat32Array AudioAnalyzer::get_magnitudes() const
 {
     PackedFloat32Array PF32A_magnitudes;
@@ -371,4 +426,15 @@ PackedFloat32Array AudioAnalyzer::get_magnitudes() const
         PF32A_magnitudes[i] = magnitudes[i];
     }
     return PF32A_magnitudes;
+}
+
+// Level of one frequency band 0...1
+float AudioAnalyzer::band_level(float low_freq, float high_freq) const
+{
+    int low_bin = hz_to_bin(low_freq);
+    int high_bin = hz_to_bin(high_freq);
+    float sum = sum_of_bins(magnitudes, low_bin, high_bin);
+    float level_db = 10 * std::log10(std::max(sum, MIN_LEVEL * MIN_LEVEL));
+    float normalized_db = normalize_db(level_db, db_floor);
+    return normalized_db;
 }

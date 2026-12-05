@@ -15,6 +15,9 @@ private:
 
     float peak = 0.f;
     float loudness = 0.f;
+    float bass = 0.f;
+    float mid = 0.f;
+    float treble = 0.f;
 
     float db_floor = -60.f;
     int window_size = 2048;
@@ -23,12 +26,16 @@ private:
     std::vector<std::complex<float>> fft_buf; // Complex buffer for the FFT
     std::vector<float> magnitudes; // Strength of each frequency bin (first half)
     float sample_rate = 0.f; // Hz
+    float spectrum_scale = 1.f;
 
     void find_capture();
     void push_samples(const PackedVector2Array &frames);
     void build_hann();
     void resize_buffers();
     void compute_spectrum();
+
+    int hz_to_bin(float) const;
+    float band_level(float, float) const;
 
 protected:
     static void _bind_methods();
@@ -44,6 +51,9 @@ public:
 
     float get_loudness() const { return loudness; }
     float get_peak() const { return peak; }
+    float get_bass() const { return bass; }
+    float get_mid() const { return mid; }
+    float get_treble() const {return treble; }
 
     PackedFloat32Array get_magnitudes() const;
     // Width of one frequency bin in Hz
