@@ -11,8 +11,11 @@
 #include <utility>
 
 // Smallest audio level used before log10 to avoid -inf
-static constexpr float MIN_LEVEL = 1e-6;
+static constexpr float MIN_LEVEL = 1e-6f;
+static constexpr float MIN_POWER = MIN_LEVEL * MIN_LEVEL;
 static constexpr float PI = 3.14159265358979f;
+
+// Band edges in Hz
 static constexpr float BASS_LOW_HZ = 20.f;
 static constexpr float BASS_HIGH_HZ = 250.f;
 static constexpr float MID_LOW_HZ = BASS_HIGH_HZ;
@@ -20,6 +23,7 @@ static constexpr float MID_HIGH_HZ = 4000.f;
 static constexpr float TREBLE_LOW_HZ = MID_HIGH_HZ;
 static constexpr float TREBLE_HIGH_HZ = 16000.f;
 
+// FFT, buffer must be power of two
 static void fft(std::vector<std::complex<float>> &buf)
 {
     // Checks if buffer size is valid
@@ -33,6 +37,7 @@ static void fft(std::vector<std::complex<float>> &buf)
 
     // Bit-Reversal Permutation
     size_t j = 0;
+    // Reorders samples so the pieces merged in each stage sit next to each other
     for (size_t i = 0; i < batch_size; i++)
     {
         // Swaps once per pair
@@ -40,7 +45,7 @@ static void fft(std::vector<std::complex<float>> &buf)
             std::swap(buf[i], buf[j]);
         }
 
-        // Counts backwards from the top bit
+        // Adds 1 to j, counting backwards from the top bit
         size_t bit = batch_size >> 1;
         while ((j & bit) != 0)
         {
@@ -51,6 +56,7 @@ static void fft(std::vector<std::complex<float>> &buf)
     }
 
     // Butterfly operation
+    // Each stage merges neighboring finished groups into groups twice as big
     // Grows group size from 2 up to the full buffer size
     for (size_t len = 2; len <= batch_size; len *= 2)
     {
@@ -88,9 +94,9 @@ static float stereo_to_mono(Vector2 s)
 }
 
 // dB -> 0...1
-static float normalize_db(float dB, float db_floor)
+static float normalize_db(float db, float db_floor)
 {
-    return std::clamp((dB - db_floor) / -db_floor, 0.f, 1.f);
+    return std::clamp((db - db_floor) / -db_floor, 0.f, 1.f);
 }
 
 // Loudest single sample in the batch
@@ -114,12 +120,13 @@ static float calculate_peak(const PackedVector2Array &frames)
     return frame_max;
 }
 
+// Overall level of the window 0...1
 static float calculate_loudness(const std::vector<float> &window, float db_floor)
 {
     float sum = 0;
-    for (float i : window)
+    for (float sample : window)
     {
-        sum += i * i;
+        sum += sample * sample;
     }
 
     float level_rms = std::sqrt(sum / (float)window.size());
@@ -158,13 +165,6 @@ AudioAnalyzer::AudioAnalyzer()
     resize_buffers();
 }
 
-void AudioAnalyzer::set_db_floor(float value)
-{
-    ERR_FAIL_COND_MSG(value < -100.f || value > -10.f,
-                      "db_floor must be between -100 and -10 dB.");
-    db_floor = value;
-}
-
 void AudioAnalyzer::set_bus_name(const String &n)
 {
     // Ignores redundant bus changes
@@ -176,13 +176,14 @@ void AudioAnalyzer::set_bus_name(const String &n)
     // Clears cached capture and stale audio values
     bus_name = n;
     capture.unref();
-    peak = 0.f;
-    loudness = 0.f;
-    bass = 0.f;
-    mid = 0.f;
-    treble = 0.f;
-    std::fill(magnitudes.begin(), magnitudes.end(), 0.f);
-    std::fill(window.begin(), window.end(), 0.f);
+    reset_state();
+}
+
+void AudioAnalyzer::set_db_floor(float value)
+{
+    ERR_FAIL_COND_MSG(value < -100.f || value > -10.f,
+                      "db_floor must be between -100 and -10 dB.");
+    db_floor = value;
 }
 
 void AudioAnalyzer::set_window_size(int size)
@@ -199,31 +200,32 @@ void AudioAnalyzer::set_window_size(int size)
 
 void AudioAnalyzer::_bind_methods()
 {
-    // Calculations
-    ClassDB::bind_method(D_METHOD("get_loudness"), &AudioAnalyzer::get_loudness);
-    ClassDB::bind_method(D_METHOD("get_peak"), &AudioAnalyzer::get_peak);
-
     // Properties
     ClassDB::bind_method(D_METHOD("set_bus_name", "name"), &AudioAnalyzer::set_bus_name);
     ClassDB::bind_method(D_METHOD("get_bus_name"), &AudioAnalyzer::get_bus_name);
     ADD_PROPERTY(
         PropertyInfo(Variant::STRING, "bus_name"),
         "set_bus_name", "get_bus_name");
+
     ClassDB::bind_method(D_METHOD("set_window_size", "size"), &AudioAnalyzer::set_window_size);
     ClassDB::bind_method(D_METHOD("get_window_size"), &AudioAnalyzer::get_window_size);
     ADD_PROPERTY(
         PropertyInfo(Variant::INT, "window_size", PROPERTY_HINT_ENUM, "512:512,1024:1024,2048:2048,4096:4096,8192:8192"),
         "set_window_size", "get_window_size");
 
-    // Spectrum
-    ClassDB::bind_method(D_METHOD("get_magnitudes"), &AudioAnalyzer::get_magnitudes);
-    ClassDB::bind_method(D_METHOD("get_bin_hz"), &AudioAnalyzer::get_bin_hz);
-
     ClassDB::bind_method(D_METHOD("set_db_floor", "db"), &AudioAnalyzer::set_db_floor);
     ClassDB::bind_method(D_METHOD("get_db_floor"), &AudioAnalyzer::get_db_floor);
     ADD_PROPERTY(
         PropertyInfo(Variant::FLOAT, "db_floor", PROPERTY_HINT_RANGE, "-100,-10,1,suffix:dB"),
         "set_db_floor", "get_db_floor");
+    
+    // Levels
+    ClassDB::bind_method(D_METHOD("get_loudness"), &AudioAnalyzer::get_loudness);
+    ClassDB::bind_method(D_METHOD("get_peak"), &AudioAnalyzer::get_peak);
+
+    // Spectrum
+    ClassDB::bind_method(D_METHOD("get_magnitudes"), &AudioAnalyzer::get_magnitudes);
+    ClassDB::bind_method(D_METHOD("get_bin_hz"), &AudioAnalyzer::get_bin_hz);
 
     // Bands
     ClassDB::bind_method(D_METHOD("get_bass"), &AudioAnalyzer::get_bass);
@@ -288,11 +290,12 @@ void AudioAnalyzer::_process(double delta)
     mid = band_level(MID_LOW_HZ, MID_HIGH_HZ);
     treble = band_level(TREBLE_LOW_HZ, TREBLE_HIGH_HZ);
 
-    // Calculations
+    // Levels
     peak = calculate_peak(frames);
     loudness = calculate_loudness(window, db_floor);
 }
 
+// Looks for AudioEffectCapture on the bus
 void AudioAnalyzer::find_capture()
 {
     AudioServer *as = AudioServer::get_singleton();
@@ -313,6 +316,7 @@ void AudioAnalyzer::find_capture()
     }
 }
 
+// Slides newest samples into the window
 void AudioAnalyzer::push_samples(const PackedVector2Array &frames)
 {
     int batch_size = (int)frames.size();
@@ -320,8 +324,9 @@ void AudioAnalyzer::push_samples(const PackedVector2Array &frames)
     // Batch fills the whole window
     if (batch_size >= window_size)
     {
+        // Keeps only the newest samples
         int skipped = batch_size - window_size;
-        for (auto i = 0; i < window_size; i++)
+        for (int i = 0; i < window_size; i++)
         {
             window[i] = stereo_to_mono(frames[skipped + i]);
         }
@@ -356,6 +361,7 @@ void AudioAnalyzer::build_hann()
         sum += hann_coefficients[i];
     }
 
+    // Hann shrinks the signal, this brings magnitudes back
     if (sum > 0) 
     {
         spectrum_scale = 2 / sum;
@@ -369,6 +375,20 @@ void AudioAnalyzer::resize_buffers()
     fft_buf.resize(window_size);
     magnitudes.resize(window_size / 2);
     window.assign(window_size, 0.f); // Window restarts as silence
+
+    reset_state();
+}
+
+// Clears cache and results
+void AudioAnalyzer::reset_state()
+{
+    peak = 0.f;
+    loudness = 0.f;
+    bass = 0.f;
+    mid = 0.f;
+    treble = 0.f;
+    std::fill(magnitudes.begin(), magnitudes.end(), 0.f);
+    std::fill(window.begin(), window.end(), 0.f);
 }
 
 void AudioAnalyzer::compute_spectrum()
@@ -383,6 +403,7 @@ void AudioAnalyzer::compute_spectrum()
     // Keeps first half only (mirror of second half)
     for (int k = 0; k < window_size / 2; k++)
     {
+        // Bin k is at k * sample_rate / window_size Hz
         magnitudes[k] = std::abs(fft_buf[k]) * spectrum_scale;
     }
 }
@@ -434,7 +455,7 @@ float AudioAnalyzer::band_level(float low_freq, float high_freq) const
     int low_bin = hz_to_bin(low_freq);
     int high_bin = hz_to_bin(high_freq);
     float sum = sum_of_bins(magnitudes, low_bin, high_bin);
-    float level_db = 10 * std::log10(std::max(sum, MIN_LEVEL * MIN_LEVEL));
+    float level_db = 10 * std::log10(std::max(sum, MIN_POWER));
     float normalized_db = normalize_db(level_db, db_floor);
     return normalized_db;
 }

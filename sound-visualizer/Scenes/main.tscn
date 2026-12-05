@@ -12,3 +12,4 @@ autoplay = true
 bus = &"Music"
 
 [node name="AudioAnalyzer" type="AudioAnalyzer" parent="." unique_id=1706352556]
+window_size = 512
