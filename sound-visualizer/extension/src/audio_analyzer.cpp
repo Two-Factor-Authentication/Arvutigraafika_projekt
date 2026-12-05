@@ -150,6 +150,21 @@ static float sum_of_bins(const std::vector<float> &magnitudes, int first_bin, in
     return sum;
 }
 
+// Average frequency weighted by each bin's strength
+static float spectral_centroid(const std::vector<float> &magnitudes, float bin_hz)
+{
+    float total_magnitude = 0.f;
+    float weighted_freq_sum = 0.f;
+    for (size_t k = 1; k < magnitudes.size(); k++)
+    {
+        float bin_freq = k * bin_hz;
+        total_magnitude += magnitudes[k];
+        weighted_freq_sum += bin_freq * magnitudes[k];
+    }
+    if ( total_magnitude <= MIN_LEVEL ) { return 0;}
+    return weighted_freq_sum / total_magnitude;
+}
+
 // Converts a frequency to its nearest bin
 int AudioAnalyzer::hz_to_bin(float freq) const
 {
@@ -226,6 +241,7 @@ void AudioAnalyzer::_bind_methods()
     // Spectrum
     ClassDB::bind_method(D_METHOD("get_magnitudes"), &AudioAnalyzer::get_magnitudes);
     ClassDB::bind_method(D_METHOD("get_bin_hz"), &AudioAnalyzer::get_bin_hz);
+    ClassDB::bind_method(D_METHOD("get_centroid"), &AudioAnalyzer::get_centroid);
 
     // Bands
     ClassDB::bind_method(D_METHOD("get_bass"), &AudioAnalyzer::get_bass);
@@ -284,6 +300,9 @@ void AudioAnalyzer::_process(double delta)
 
     // Updates spectrum from new window
     compute_spectrum();
+
+    // Spectral calculations
+    centroid = spectral_centroid(magnitudes, get_bin_hz());
 
     // Band levels
     bass = band_level(BASS_LOW_HZ, BASS_HIGH_HZ);
@@ -387,6 +406,8 @@ void AudioAnalyzer::reset_state()
     bass = 0.f;
     mid = 0.f;
     treble = 0.f;
+
+    centroid = 0.f;
     std::fill(magnitudes.begin(), magnitudes.end(), 0.f);
     std::fill(window.begin(), window.end(), 0.f);
 }

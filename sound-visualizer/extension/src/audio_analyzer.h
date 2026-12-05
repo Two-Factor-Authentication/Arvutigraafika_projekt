@@ -21,6 +21,8 @@ private:
     float mid = 0.f;
     float treble = 0.f;
 
+    float centroid = 0.f;   // Hz
+
     // Settings
     float db_floor = -60.f; // Level in dB that counts as silence
     int window_size = 2048; // Samples per FFT, always a power of two
@@ -38,6 +40,7 @@ private:
     void build_hann();
     void resize_buffers();
     void compute_spectrum();
+    void reset_state();
 
     int hz_to_bin(float) const;
     float band_level(float, float) const;
@@ -59,6 +62,8 @@ public:
     float get_bass() const { return bass; }
     float get_mid() const { return mid; }
     float get_treble() const { return treble; }
+
+    float get_centroid() const { return centroid; }
 
     PackedFloat32Array get_magnitudes() const;
     // Width of one frequency bin in Hz
