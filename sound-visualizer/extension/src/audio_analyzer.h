@@ -1,8 +1,10 @@
 #pragma once
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/audio_effect_capture.hpp>
+#include "fft.hpp"
 #include <vector>
 #include <complex>
+#include <cstdint>
 
 using namespace godot;
 
@@ -13,6 +15,8 @@ private:
     // Audio source
     String bus_name = "Music";
     Ref<AudioEffectCapture> capture;
+
+    Fft fft;
 
     // Latest results, all 0...1
     float peak = 0.f; // except for this mf, if the music clips this exceeds 1.0f
@@ -29,49 +33,76 @@ private:
 
     // Analysis state
     std::vector<float> window;                  // Newest window_size mono samples, oldest first
+    std::vector<float> pending;                 // Mono samples waiting for the next hop
     std::vector<float> hann_coefficients;       // Weights that fade the window edges to 0
-    std::vector<std::complex<float>> fft_buf;   // Complex buffer for the FFT
     std::vector<float> magnitudes;              // Strength of each frequency bin (first half)
     float sample_rate = 0.f;                    // Hz
     float spectrum_scale = 1.f;                 // Counteracts window_size and hann smoothing for accurate magnitude
 
-    void find_capture();
-    void push_samples(const PackedVector2Array &frames);
-    void build_hann();
-    void resize_buffers();
-    void compute_spectrum();
-    void reset_state();
+    float process_time_us = 0.f;     // Average time of one analysis in microseconds
+    float process_time_max_us = 0.f; // Slowest analysis since the last reset
+    float windowing_time_us = 0.f;
+    float fft_time_us = 0.f;
+    float magnitude_time_us = 0.f;
 
-    int hz_to_bin(float) const;
-    float band_level(float, float) const;
+    // Audio capture
+    void find_capture();
+    void queue_samples(const PackedVector2Array &frames);
+
+    // Sample processing
+    void advance_window(size_t offset);
+    bool process_hops();
+
+    // Spectrum and features
+    void compute_spectrum();
+    void update_features();
+    int hz_to_bin(float freq) const;
+    float band_level(float low_freq, float high_freq) const;
+
+    // Buffer management and precomputation
+    void resize_buffers();
+    void reset_state();
+    void build_hann();
 
 protected:
     static void _bind_methods();
     void _validate_property(PropertyInfo &p_property) const;
 
 public:
+    // Lifecycle
+    AudioAnalyzer();
     void _ready() override;
     void _process(double delta) override;
-    AudioAnalyzer();
 
+    // Settings
     void set_bus_name(const String &n);
     String get_bus_name() const { return bus_name; }
-
-    float get_loudness() const { return loudness; }
-    float get_peak() const { return peak; }
-    float get_bass() const { return bass; }
-    float get_mid() const { return mid; }
-    float get_treble() const { return treble; }
-
-    float get_centroid() const { return centroid; }
-
-    PackedFloat32Array get_magnitudes() const;
-    // Width of one frequency bin in Hz
-    float get_bin_hz() const { return sample_rate / window_size; }
 
     void set_db_floor(float value);
     float get_db_floor() const { return db_floor; }
 
     void set_window_size(int size);
     int get_window_size() const { return window_size; }
+    int hop_size() const;
+
+    // Levels
+    float get_peak() const { return peak; }
+    float get_loudness() const { return loudness; }
+    float get_bass() const { return bass; }
+    float get_mid() const { return mid; }
+    float get_treble() const { return treble; }
+
+    // Spectrum
+    float get_centroid() const { return centroid; }
+    PackedFloat32Array get_magnitudes() const;
+
+    // Width of one frequency bin in Hz
+    float get_bin_hz() const { return sample_rate / window_size; }
+
+    // Timing
+    float get_process_time_us() const { return process_time_us; }
+    float get_process_time_max_us() const { return process_time_max_us; }
+    float get_windowing_time_us() const { return windowing_time_us; }
+    float get_fft_time_us() const { return fft_time_us; }
+    float get_magnitude_time_us() const { return magnitude_time_us; }
 };

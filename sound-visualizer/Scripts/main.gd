@@ -8,10 +8,27 @@ func round_to_dec(num, digit):
 func _ready():
 	print("Starting...")
 
-func _process(_dt):
+var frames_passed := 0
 
+func print_benchmark():
+	frames_passed += 1
+	if frames_passed >= 60:
+		frames_passed = 0
+		print("avg %.0f us, max %.0f us" % [analyzer.get_process_time_us(), analyzer.get_process_time_max_us()])
+		print("Windowing: %.2f us | FFT: %.2f us | Magnitudes: %.2f us" % [
+			analyzer.get_windowing_time_us(),
+			analyzer.get_fft_time_us(),
+			analyzer.get_magnitude_time_us()
+		])
+
+func print_levels():
 	print("Peak: ", round_to_dec(analyzer.get_peak(), 3), "	Loudness: ", round_to_dec(analyzer.get_loudness(), 3))
 	print("Bass: ", round_to_dec(analyzer.get_bass(), 3), "	Mid: ", round_to_dec(analyzer.get_mid(), 3), "	Treble: ", round_to_dec(analyzer.get_treble(), 3))
 	print("Centroid: ", int(analyzer.get_centroid()), "Hz")
+
+func _process(_dt):
+	print_benchmark()
+	#print_levels()
 	RenderingServer.global_shader_parameter_set("current_peak", analyzer.get_peak())
 	RenderingServer.global_shader_parameter_set("current_loudness", round_to_dec(analyzer.get_loudness(), 3))
+	
