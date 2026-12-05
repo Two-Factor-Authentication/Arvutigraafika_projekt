@@ -105,6 +105,35 @@ static float spectral_centroid(const std::vector<float> &magnitudes, float bin_h
     return weighted_freq_sum / total_magnitude;
 }
 
+static float spectral_spread(const std::vector<float> &magnitudes, float bin_hz, float centroid)
+{
+    float total_magnitude = 0.f;
+    float weighted_squared_diff_sum = 0.f;
+    for (size_t k = 1; k < magnitudes.size(); k++)
+    {
+        float bin_freq = k * bin_hz;
+        float diff = bin_freq - centroid;
+        total_magnitude += magnitudes[k];
+        weighted_squared_diff_sum += diff * diff * magnitudes[k];
+    }
+    if (total_magnitude <= MIN_LEVEL) { return 0.f; }
+    float spread = std::sqrt(weighted_squared_diff_sum / total_magnitude);
+    return spread;
+}
+
+static float spectral_flux(const std::vector<float> &magnitudes, const std::vector<float> &previous_magnitudes)
+{
+    float flux = 0.f;
+
+    for (size_t k = 1; k < magnitudes.size(); k++)
+    {
+        float diff = magnitudes[k] - previous_magnitudes[k];
+        flux += std::max(diff, 0.f);
+    }
+
+    return flux;
+}
+
 // ============================================================
 // Godot integration
 // ============================================================
@@ -145,7 +174,9 @@ void AudioAnalyzer::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_magnitudes"), &AudioAnalyzer::get_magnitudes);
     ClassDB::bind_method(D_METHOD("get_bin_hz"), &AudioAnalyzer::get_bin_hz);
     ClassDB::bind_method(D_METHOD("get_centroid"), &AudioAnalyzer::get_centroid);
-
+    ClassDB::bind_method(D_METHOD("get_spread"), &AudioAnalyzer::get_spread);
+    ClassDB::bind_method(D_METHOD("get_flux"), &AudioAnalyzer::get_flux);
+    
     // Bands
     ClassDB::bind_method(D_METHOD("get_bass"), &AudioAnalyzer::get_bass);
     ClassDB::bind_method(D_METHOD("get_mid"), &AudioAnalyzer::get_mid);
@@ -387,6 +418,10 @@ bool AudioAnalyzer::process_hops()
     {
         advance_window(offset);
         compute_spectrum();
+        if (has_previous_spectrum)
+        { flux = spectral_flux(magnitudes, previous_magnitudes); }
+        previous_magnitudes = magnitudes;
+        has_previous_spectrum = true;
         offset += hop;
     }
     pending.erase(pending.begin(), pending.begin() + offset);
@@ -448,7 +483,9 @@ void AudioAnalyzer::compute_spectrum()
 void AudioAnalyzer::update_features()
 {
     // Spectral calculations
-    centroid = spectral_centroid(magnitudes, get_bin_hz());
+    float bin_hz = get_bin_hz();
+    centroid = spectral_centroid(magnitudes, bin_hz);
+    spread = spectral_spread(magnitudes, bin_hz, centroid);
 
     // Band levels
     bass = band_level(BASS_LOW_HZ, BASS_HIGH_HZ);
@@ -490,6 +527,7 @@ void AudioAnalyzer::resize_buffers()
     build_hann();
     fft.resize(window_size);
     magnitudes.resize(window_size / 2);
+    previous_magnitudes.resize(window_size / 2);
     window.assign(window_size, 0.f); // Window restarts as silence
 
     reset_state();
@@ -505,8 +543,12 @@ void AudioAnalyzer::reset_state()
     treble = 0.f;
 
     centroid = 0.f;
+    spread = 0.f;
+    flux = 0.f;
+    has_previous_spectrum = false;
 
     pending.clear();
+    std::fill(previous_magnitudes.begin(), previous_magnitudes.end(), 0.f);
     std::fill(magnitudes.begin(), magnitudes.end(), 0.f);
     std::fill(window.begin(), window.end(), 0.f);
 

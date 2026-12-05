@@ -26,6 +26,8 @@ private:
     float treble = 0.f;
 
     float centroid = 0.f;   // Hz
+    float spread = 0.f;     // Hz
+    float flux = 0.f;
 
     // Settings
     float db_floor = -60.f; // Level in dB that counts as silence
@@ -36,6 +38,8 @@ private:
     std::vector<float> pending;                 // Mono samples waiting for the next hop
     std::vector<float> hann_coefficients;       // Weights that fade the window edges to 0
     std::vector<float> magnitudes;              // Strength of each frequency bin (first half)
+    std::vector<float> previous_magnitudes;
+    bool has_previous_spectrum = false;
     float sample_rate = 0.f;                    // Hz
     float spectrum_scale = 1.f;                 // Counteracts window_size and hann smoothing for accurate magnitude
 
@@ -95,8 +99,10 @@ public:
     // Spectrum
     float get_centroid() const { return centroid; }
     PackedFloat32Array get_magnitudes() const;
+    float get_spread() const { return spread; }
+    float get_flux() const { return flux; }
 
-    // Width of one frequency bin in Hz
+    // Width of one frequency bin in Hz 
     float get_bin_hz() const { return sample_rate / window_size; }
 
     // Timing

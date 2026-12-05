@@ -22,9 +22,13 @@ func print_benchmark():
 		])
 
 func print_levels():
-	print("Peak: ", round_to_dec(analyzer.get_peak(), 3), "	Loudness: ", round_to_dec(analyzer.get_loudness(), 3))
+	print("\nPeak: ", round_to_dec(analyzer.get_peak(), 3), "	Loudness: ", round_to_dec(analyzer.get_loudness(), 3))
 	print("Bass: ", round_to_dec(analyzer.get_bass(), 3), "	Mid: ", round_to_dec(analyzer.get_mid(), 3), "	Treble: ", round_to_dec(analyzer.get_treble(), 3))
-	print("Centroid: ", int(analyzer.get_centroid()), "Hz")
+	print("Centroid: %5d Hz    Spread: %5d Hz    Flux: %7.4f" % [
+	int(analyzer.get_centroid()),
+	int(analyzer.get_spread()),
+	analyzer.get_flux()
+])
 
 func _process(_dt):
 	print_benchmark()
