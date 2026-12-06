@@ -3,6 +3,7 @@
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/audio_server.hpp>
 #include <godot_cpp/core/property_info.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 
 #include <cmath>
 #include <algorithm>
@@ -10,6 +11,9 @@
 #include <vector>
 #include <utility>
 #include <chrono>
+
+// Maximum number of unconsumed feature frames
+static constexpr size_t MAX_FEATURE_FRAMES = 512;
 
 // Smallest audio level used before log10 to avoid -inf
 static constexpr float MIN_LEVEL = 1e-6f;
@@ -134,6 +138,33 @@ static float spectral_flux(const std::vector<float> &magnitudes, const std::vect
     return flux;
 }
 
+static float spectral_flatness(const std::vector<float> &magnitudes)
+{
+    if (magnitudes.size() < 2) { return 0.f; }
+
+    constexpr float EPSILON = 1e-20f;
+
+    float power_sum = 0.f;
+    float log_sum = 0.f;
+
+    for (size_t k = 1; k < magnitudes.size(); k++)
+    {
+        const float power = magnitudes[k] * magnitudes[k];
+
+        power_sum += power;
+        log_sum += std::log(std::max(power, EPSILON));
+    }
+
+    const float count = static_cast<float>(magnitudes.size() - 1);
+    const float arithmetic_mean = power_sum / count;
+
+    if (arithmetic_mean <= EPSILON) { return 0.f; }
+
+    const float geometric_mean = std::exp(log_sum / count);
+
+    return std::clamp(geometric_mean / arithmetic_mean, 0.f, 1.f);
+}
+
 // ============================================================
 // Godot integration
 // ============================================================
@@ -177,11 +208,15 @@ void AudioAnalyzer::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_centroid"), &AudioAnalyzer::get_centroid);
     ClassDB::bind_method(D_METHOD("get_spread"), &AudioAnalyzer::get_spread);
     ClassDB::bind_method(D_METHOD("get_flux"), &AudioAnalyzer::get_flux);
+    ClassDB::bind_method(D_METHOD("get_flatness"), &AudioAnalyzer::get_flatness);
     
     // Bands
     ClassDB::bind_method(D_METHOD("get_bass"), &AudioAnalyzer::get_bass);
     ClassDB::bind_method(D_METHOD("get_mid"), &AudioAnalyzer::get_mid);
     ClassDB::bind_method(D_METHOD("get_treble"), &AudioAnalyzer::get_treble);
+
+    // Feature frames
+    ClassDB::bind_method(D_METHOD("consume_feature_frames"), &AudioAnalyzer::consume_feature_frames);
 }
 
 void AudioAnalyzer::_validate_property(PropertyInfo &p_property) const
@@ -277,9 +312,8 @@ void AudioAnalyzer::_process(double delta)
     // Peak
     peak = calculate_peak(frames);
 
-    // Features only change when a new spectrum was computed
-    if (process_hops())
-    { update_features(); }
+    // Processes all full hops of queued samples
+    process_hops();
 
     // Stops timing, keeps a running average and the slowest run
     std::chrono::duration<float, std::micro> elapsed = std::chrono::steady_clock::now() - start;
@@ -349,6 +383,34 @@ PackedFloat32Array AudioAnalyzer::get_magnitudes() const
 int AudioAnalyzer::hop_size() const
 {
     return window_size / HOP_DIVISOR;
+}
+
+// Returns all queued feature frames and clears the buffer
+Array AudioAnalyzer::consume_feature_frames()
+{
+    Array frames;
+    frames.resize(feature_frames.size());
+
+    for (size_t i = 0; i < feature_frames.size(); i++)
+    {
+        const AudioFeatures &frame = feature_frames[i];
+
+        Dictionary data;
+        data["timestamp"] = frame.timestamp;
+        data["loudness"] = frame.loudness;
+        data["centroid"] = frame.centroid;
+        data["spread"] = frame.spread;
+        data["flux"] = frame.flux;
+        data["flatness"] = frame.flatness;
+        data["bass"] = frame.bass;
+        data["mid"] = frame.mid;
+        data["treble"] = frame.treble;
+
+        frames[i] = data;
+    }
+
+    feature_frames.clear();
+    return frames;
 }
 
 // ============================================================
@@ -421,6 +483,14 @@ bool AudioAnalyzer::process_hops()
         compute_spectrum();
         if (has_previous_spectrum)
         { flux = spectral_flux(magnitudes, previous_magnitudes); }
+        else
+        { flux = 0.f; }
+
+        // Updates and stores features for every spectrum
+        update_features();
+        processed_samples += hop;
+        store_features();
+
         previous_magnitudes = magnitudes;
         has_previous_spectrum = true;
         offset += hop;
@@ -492,18 +562,45 @@ void AudioAnalyzer::update_features()
         float bin_hz = get_bin_hz();
         centroid = spectral_centroid(magnitudes, bin_hz);
         spread = spectral_spread(magnitudes, bin_hz, centroid);
+        flatness = spectral_flatness(magnitudes);
     }
     else
     {
         centroid = 0.f;
         spread = 0.f;
         flux = 0.f;
+        flatness = 0.f;
     }
 
     // Band levels
     bass = band_level(BASS_LOW_HZ, BASS_HIGH_HZ);
     mid = band_level(MID_LOW_HZ, MID_HIGH_HZ);
     treble = band_level(TREBLE_LOW_HZ, TREBLE_HIGH_HZ);
+}
+
+// Stores the features of the current analysis hop
+void AudioAnalyzer::store_features()
+{
+    AudioFeatures frame;
+
+    frame.timestamp = (double)processed_samples / sample_rate;
+    frame.loudness = loudness;
+    frame.centroid = centroid;
+    frame.spread = spread;
+    frame.flux = flux;
+    frame.flatness = flatness;
+
+    frame.bass = bass;
+    frame.mid = mid;
+    frame.treble = treble;
+
+    // Discards the oldest frame if the buffer is full
+    if (feature_frames.size() >= MAX_FEATURE_FRAMES)
+    { feature_frames.erase(feature_frames.begin()); }
+
+    feature_frames.push_back(frame);
+
+    feature_frames.push_back(frame);
 }
 
 // Converts a frequency to its nearest bin
@@ -555,9 +652,13 @@ void AudioAnalyzer::reset_state()
     centroid = 0.f;
     spread = 0.f;
     flux = 0.f;
+    flatness = 0.f;
     has_previous_spectrum = false;
 
     pending.clear();
+    feature_frames.clear();
+    processed_samples = 0;
+
     std::fill(previous_magnitudes.begin(), previous_magnitudes.end(), 0.f);
     std::fill(magnitudes.begin(), magnitudes.end(), 0.f);
     std::fill(window.begin(), window.end(), 0.f);

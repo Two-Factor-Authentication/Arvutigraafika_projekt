@@ -1,12 +1,29 @@
 #pragma once
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/audio_effect_capture.hpp>
+#include <godot_cpp/variant/array.hpp>
 #include "fft.hpp"
 #include <vector>
 #include <complex>
 #include <cstdint>
 
 using namespace godot;
+
+// Features measured during one analysis hop
+struct AudioFeatures
+{
+    double timestamp = 0.0; // Seconds of processed audio
+
+    float loudness = 0.f;
+    float centroid = 0.f;
+    float spread = 0.f;
+    float flux = 0.f;
+    float flatness = 0.f;
+
+    float bass = 0.f;
+    float mid = 0.f;
+    float treble = 0.f;
+};
 
 class AudioAnalyzer : public Node {
     GDCLASS(AudioAnalyzer, Node)
@@ -28,6 +45,7 @@ private:
     float centroid = 0.f;   // Hz
     float spread = 0.f;     // Hz
     float flux = 0.f;
+    float flatness = 0.f;
 
     // Settings
     float db_floor = -60.f; // Level in dB that counts as silence
@@ -39,6 +57,8 @@ private:
     std::vector<float> hann_coefficients;       // Weights that fade the window edges to 0
     std::vector<float> magnitudes;              // Strength of each frequency bin (first half)
     std::vector<float> previous_magnitudes;
+    std::vector<AudioFeatures> feature_frames;  // Features waiting to be consumed
+    uint64_t processed_samples = 0;             // Total samples advanced through hops
     bool has_previous_spectrum = false;
     float sample_rate = 0.f;                    // Hz
     float spectrum_scale = 1.f;                 // Counteracts window_size and hann smoothing for accurate magnitude
@@ -62,6 +82,7 @@ private:
     void update_features();
     int hz_to_bin(float freq) const;
     float band_level(float low_freq, float high_freq) const;
+    void store_features();
 
     // Buffer management and precomputation
     void resize_buffers();
@@ -102,9 +123,13 @@ public:
     PackedFloat32Array get_magnitudes() const;
     float get_spread() const { return spread; }
     float get_flux() const { return flux; }
+    float get_flatness() const { return flatness; }
 
     // Width of one frequency bin in Hz 
     float get_bin_hz() const { return sample_rate / window_size; }
+
+    // Feature frames
+    Array consume_feature_frames();
 
     // Timing
     float get_process_time_us() const { return process_time_us; }
