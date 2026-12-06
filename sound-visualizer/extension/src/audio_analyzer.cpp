@@ -436,6 +436,7 @@ Array AudioAnalyzer::consume_feature_frames()
 
         Dictionary data;
         data["timestamp"] = frame.timestamp;
+        data["silent"] = frame.silent;
         data["rms"] = frame.rms;
         data["loudness"] = frame.loudness;
         data["envelope"] = frame.envelope;
@@ -652,6 +653,7 @@ void AudioAnalyzer::store_features()
     AudioFeatures frame;
 
     frame.timestamp = (double)processed_samples / sample_rate;
+    frame.silent = is_silent();
     frame.rms = rms;
     frame.loudness = loudness;
     frame.envelope = envelope;

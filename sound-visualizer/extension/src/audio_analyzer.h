@@ -14,6 +14,7 @@ struct AudioFeatures
 {
     double timestamp = 0.0; // Seconds of processed audio
 
+    bool silent = true;
     float rms = 0.f;
     float loudness = 0.f;
     float envelope = 0.f;
