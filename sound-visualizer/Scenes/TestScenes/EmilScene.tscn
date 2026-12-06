@@ -219,7 +219,7 @@ generate_at_origin = false
 root_node = NodePath("../..")
 libraries/ = SubResource("AnimationLibrary_hnpw4")
 autoplay = &"rotatesky"
-speed_scale = 0.3
+speed_scale = 0.2
 
 [node name="OrthoLayer" type="CanvasLayer" parent="." unique_id=1209531977]
 
@@ -234,6 +234,7 @@ metadata/_edit_use_anchors_ = true
 
 [node name="SubViewport" type="SubViewport" parent="OrthoLayer/SubViewportContainer" unique_id=1641546339]
 transparent_bg = true
+handle_input_locally = false
 size = Vector2i(1152, 648)
 render_target_update_mode = 4
 
@@ -258,6 +259,7 @@ metadata/_edit_use_anchors_ = true
 [node name="SubViewport" type="SubViewport" parent="PerspectiveLayer/SubViewportContainer" unique_id=785368320]
 handle_input_locally = false
 size = Vector2i(1152, 648)
+render_target_update_mode = 4
 
 [node name="SkyboxCam3D" type="Camera3D" parent="PerspectiveLayer/SubViewportContainer/SubViewport" unique_id=1636475325]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, 0)

@@ -32,12 +32,12 @@ func start_playing(is_mic : bool, path : String):
 			fileAudioStreamPlayer.stream.loop = true;
 		elif extension == "wav":
 			fileAudioStreamPlayer.stream = AudioStreamWAV.load_from_file(path)
-			#fileAudioStreamPlayer.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			fileAudioStreamPlayer.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			fileAudioStreamPlayer.stream.loop_begin = 0
+			fileAudioStreamPlayer.stream.loop_end = fileAudioStreamPlayer.stream.get_length()*fileAudioStreamPlayer.stream.mix_rate
 		elif extension == "ogg":
 			fileAudioStreamPlayer.stream = AudioStreamOggVorbis.load_from_file(path)
-			fileAudioStreamPlayer.stream.loop = true;
-		
-		
+			fileAudioStreamPlayer.stream.loop = true;		
 			
 		fileAudioPlayer.process_mode = Node.PROCESS_MODE_INHERIT;
 		fileAudioStreamPlayer.play();
