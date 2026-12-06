@@ -1,0 +1,75 @@
+[gd_scene format=3 uid="uid://c3ys8hbe7xfks"]
+
+[ext_resource type="Script" uid="uid://bal8544xludb5" path="res://Scripts/select_sound.gd" id="1_qga37"]
+
+[node name="SelectSound" type="Control" unique_id=1369480133]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_qga37")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1621052591]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(1, 1, 1, 0.4392157)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1821739605]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -289.0
+offset_top = -182.0
+offset_right = 289.0
+grow_horizontal = 2
+grow_vertical = 0
+alignment = 1
+
+[node name="ChooseButton" type="Button" parent="VBoxContainer" unique_id=392115527]
+layout_mode = 2
+text = "Choose file"
+
+[node name="FileLabel" type="Label" parent="VBoxContainer" unique_id=923972869]
+layout_mode = 2
+text = "File name: "
+
+[node name="DefaultToggle" type="CheckButton" parent="VBoxContainer" unique_id=402848925]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "USE DEFAULT SOUND FILE"
+
+[node name="MicToggle" type="CheckButton" parent="VBoxContainer" unique_id=1608520037]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "USE MICROPHONE INPUT INSTEAD"
+
+[node name="Button" type="Button" parent="VBoxContainer" unique_id=836865869]
+layout_mode = 2
+offset_transform_position = Vector2(0, -10)
+theme_override_font_sizes/font_size = 40
+text = "Start"
+
+[node name="FileDialog" type="FileDialog" parent="." unique_id=426344387]
+oversampling_override = 1.0
+title = "Open a File"
+position = Vector2i(256, 50)
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.mp3,*.wav,*.ogg;Audio Files;audio/mpeg,audio/wav,audio/ogg")
+use_native_dialog = true
+
+[connection signal="pressed" from="VBoxContainer/ChooseButton" to="." method="_on_choose_button_pressed"]
+[connection signal="toggled" from="VBoxContainer/DefaultToggle" to="." method="_on_default_toggle_toggled"]
+[connection signal="toggled" from="VBoxContainer/MicToggle" to="." method="_on_mic_toggle_toggled"]
+[connection signal="pressed" from="VBoxContainer/Button" to="." method="_on_button_pressed"]
+[connection signal="confirmed" from="FileDialog" to="." method="_on_file_dialog_confirmed"]
+[connection signal="file_selected" from="FileDialog" to="." method="_on_file_dialog_file_selected"]

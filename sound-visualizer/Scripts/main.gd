@@ -29,6 +29,8 @@ func print_levels():
 func _process(_dt):
 	print_benchmark()
 	#print_levels()
-	RenderingServer.global_shader_parameter_set("current_peak", analyzer.get_peak())
-	RenderingServer.global_shader_parameter_set("current_loudness", round_to_dec(analyzer.get_loudness(), 3))
+	AudioValueManager.update_audio_values(round_to_dec(analyzer.get_loudness(), 3),
+	round_to_dec(analyzer.get_peak(), 3), round_to_dec(analyzer.get_treble(), 3), round_to_dec(analyzer.get_mid(), 3),
+	round_to_dec(analyzer.get_bass(), 3), int(analyzer.get_centroid()))
+	
 	
