@@ -15,6 +15,10 @@
 // Maximum number of unconsumed feature frames
 static constexpr size_t MAX_FEATURE_FRAMES = 512;
 
+// Envelope follower time constants in seconds
+static constexpr float ENVELOPE_ATTACK = 0.015f;
+static constexpr float ENVELOPE_RELEASE = 0.100f;
+
 // Smallest audio level used before log10 to avoid -inf
 static constexpr float MIN_LEVEL = 1e-6f;
 static constexpr float MIN_POWER = MIN_LEVEL * MIN_LEVEL;
@@ -64,8 +68,8 @@ static float calculate_peak(const PackedVector2Array &frames)
     return frame_max;
 }
 
-// Overall level of the window 0...1
-static float calculate_loudness(const std::vector<float> &window, float db_floor)
+// Root mean square amplitude of the window
+static float calculate_rms(const std::vector<float> &window)
 {
     float sum = 0;
     for (float sample : window)
@@ -73,10 +77,13 @@ static float calculate_loudness(const std::vector<float> &window, float db_floor
         sum += sample * sample;
     }
 
-    float level_rms = std::sqrt(sum / (float)window.size());
+    return std::sqrt(sum / (float)window.size());
+}
 
+// Overall level of the window 0...1
+static float calculate_loudness(float level_rms, float db_floor)
+{
     float level_dB = 20 * std::log10(std::max(level_rms, MIN_LEVEL));
-
     float level_normalized = normalize_db(level_dB, db_floor);
 
     return level_normalized;
@@ -132,6 +139,34 @@ static float spectral_flux(const std::vector<float> &magnitudes, const std::vect
     for (size_t k = 1; k < magnitudes.size(); k++)
     {
         float diff = magnitudes[k] - previous_magnitudes[k];
+        flux += std::max(diff, 0.f);
+    }
+
+    return flux;
+}
+
+// Measures spectral changes independently of overall amplitude
+static float normalized_spectral_flux(const std::vector<float> &magnitudes, const std::vector<float> &previous_magnitudes)
+{
+    float total_magnitude = 0.f;
+    float previous_total_magnitude = 0.f;
+
+    for (size_t k = 1; k < magnitudes.size(); k++)
+    {
+        total_magnitude += magnitudes[k];
+        previous_total_magnitude += previous_magnitudes[k];
+    }
+
+    if (total_magnitude <= MIN_LEVEL || previous_total_magnitude <= MIN_LEVEL)
+    { return 0.f; }
+
+    float flux = 0.f;
+
+    for (size_t k = 1; k < magnitudes.size(); k++)
+    {
+        float current = magnitudes[k] / total_magnitude;
+        float previous = previous_magnitudes[k] / previous_total_magnitude;
+        float diff = current - previous;
         flux += std::max(diff, 0.f);
     }
 
@@ -199,6 +234,9 @@ void AudioAnalyzer::_bind_methods()
     
     // Levels
     ClassDB::bind_method(D_METHOD("get_loudness"), &AudioAnalyzer::get_loudness);
+    ClassDB::bind_method(D_METHOD("get_envelope"), &AudioAnalyzer::get_envelope);
+    ClassDB::bind_method(D_METHOD("get_envelope_slope"), &AudioAnalyzer::get_envelope_slope);
+    ClassDB::bind_method(D_METHOD("get_rms"), &AudioAnalyzer::get_rms);
     ClassDB::bind_method(D_METHOD("get_peak"), &AudioAnalyzer::get_peak);
     ClassDB::bind_method(D_METHOD("is_silent"), &AudioAnalyzer::is_silent);
 
@@ -208,6 +246,7 @@ void AudioAnalyzer::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_centroid"), &AudioAnalyzer::get_centroid);
     ClassDB::bind_method(D_METHOD("get_spread"), &AudioAnalyzer::get_spread);
     ClassDB::bind_method(D_METHOD("get_flux"), &AudioAnalyzer::get_flux);
+    ClassDB::bind_method(D_METHOD("get_normalized_flux"), &AudioAnalyzer::get_normalized_flux);
     ClassDB::bind_method(D_METHOD("get_flatness"), &AudioAnalyzer::get_flatness);
     
     // Bands
@@ -397,7 +436,10 @@ Array AudioAnalyzer::consume_feature_frames()
 
         Dictionary data;
         data["timestamp"] = frame.timestamp;
+        data["rms"] = frame.rms;
         data["loudness"] = frame.loudness;
+        data["envelope"] = frame.envelope;
+        data["envelope_slope"] = frame.envelope_slope;
         data["centroid"] = frame.centroid;
         data["spread"] = frame.spread;
         data["flux"] = frame.flux;
@@ -482,12 +524,19 @@ bool AudioAnalyzer::process_hops()
         advance_window(offset);
         compute_spectrum();
         if (has_previous_spectrum)
-        { flux = spectral_flux(magnitudes, previous_magnitudes); }
+        {
+            flux = spectral_flux(magnitudes, previous_magnitudes);
+            normalized_flux = normalized_spectral_flux(magnitudes, previous_magnitudes);
+        }
         else
-        { flux = 0.f; }
+        {
+            flux = 0.f;
+            normalized_flux = 0.f;
+        }
 
         // Updates and stores features for every spectrum
         update_features();
+        update_envelope();
         processed_samples += hop;
         store_features();
 
@@ -554,7 +603,8 @@ void AudioAnalyzer::compute_spectrum()
 void AudioAnalyzer::update_features()
 {
     // Levels
-    loudness = calculate_loudness(window, db_floor);
+    rms = calculate_rms(window);
+    loudness = calculate_loudness(rms, db_floor);
 
     // Spectral calculations
     if (loudness > 0.f)
@@ -569,6 +619,7 @@ void AudioAnalyzer::update_features()
         centroid = 0.f;
         spread = 0.f;
         flux = 0.f;
+        normalized_flux = 0.f;
         flatness = 0.f;
     }
 
@@ -578,16 +629,37 @@ void AudioAnalyzer::update_features()
     treble = band_level(TREBLE_LOW_HZ, TREBLE_HIGH_HZ);
 }
 
+// Tracks changes in amplitude over time
+void AudioAnalyzer::update_envelope()
+{
+    float dt = (float)hop_size() / sample_rate;
+    float previous_envelope = envelope;
+
+    // Reacts faster to attacks than to decaying sounds
+    float time_constant = rms > envelope ? ENVELOPE_ATTACK : ENVELOPE_RELEASE;
+
+    // Accounts for the time between hops so smoothing doesn't depend on hop size
+    float weight = 1.f - std::exp(-dt / time_constant);
+    envelope += (rms - envelope) * weight;
+
+    // Positive when sound gets louder, negative when it gets quieter
+    envelope_slope = (envelope - previous_envelope) / dt;
+}
+
 // Stores the features of the current analysis hop
 void AudioAnalyzer::store_features()
 {
     AudioFeatures frame;
 
     frame.timestamp = (double)processed_samples / sample_rate;
+    frame.rms = rms;
     frame.loudness = loudness;
+    frame.envelope = envelope;
+    frame.envelope_slope = envelope_slope;
     frame.centroid = centroid;
     frame.spread = spread;
     frame.flux = flux;
+    frame.normalized_flux = normalized_flux;
     frame.flatness = flatness;
 
     frame.bass = bass;
@@ -597,8 +669,6 @@ void AudioAnalyzer::store_features()
     // Discards the oldest frame if the buffer is full
     if (feature_frames.size() >= MAX_FEATURE_FRAMES)
     { feature_frames.erase(feature_frames.begin()); }
-
-    feature_frames.push_back(frame);
 
     feature_frames.push_back(frame);
 }
@@ -644,7 +714,10 @@ void AudioAnalyzer::resize_buffers()
 void AudioAnalyzer::reset_state()
 {
     peak = 0.f;
+    rms = 0.f;
     loudness = 0.f;
+    envelope = 0.f;
+    envelope_slope = 0.f;
     bass = 0.f;
     mid = 0.f;
     treble = 0.f;
@@ -652,6 +725,7 @@ void AudioAnalyzer::reset_state()
     centroid = 0.f;
     spread = 0.f;
     flux = 0.f;
+    normalized_flux = 0.f;
     flatness = 0.f;
     has_previous_spectrum = false;
 

@@ -14,10 +14,14 @@ struct AudioFeatures
 {
     double timestamp = 0.0; // Seconds of processed audio
 
+    float rms = 0.f;
     float loudness = 0.f;
+    float envelope = 0.f;
+    float envelope_slope = 0.f;
     float centroid = 0.f;
     float spread = 0.f;
     float flux = 0.f;
+    float normalized_flux = 0.f;
     float flatness = 0.f;
 
     float bass = 0.f;
@@ -37,6 +41,7 @@ private:
 
     // Latest results, all 0...1
     float peak = 0.f; // except for this mf, if the music clips this exceeds 1.0f
+    float rms = 0.f; // and this one now, raw RMS values
     float loudness = 0.f;
     float bass = 0.f;
     float mid = 0.f;
@@ -45,6 +50,7 @@ private:
     float centroid = 0.f;   // Hz
     float spread = 0.f;     // Hz
     float flux = 0.f;
+    float normalized_flux = 0.f;
     float flatness = 0.f;
 
     // Settings
@@ -62,6 +68,8 @@ private:
     bool has_previous_spectrum = false;
     float sample_rate = 0.f;                    // Hz
     float spectrum_scale = 1.f;                 // Counteracts window_size and hann smoothing for accurate magnitude
+    float envelope = 0.f;
+    float envelope_slope = 0.f;
 
     float process_time_us = 0.f;     // Average time of one analysis in microseconds
     float process_time_max_us = 0.f; // Slowest analysis since the last reset
@@ -83,6 +91,7 @@ private:
     int hz_to_bin(float freq) const;
     float band_level(float low_freq, float high_freq) const;
     void store_features();
+    void update_envelope();
 
     // Buffer management and precomputation
     void resize_buffers();
@@ -113,7 +122,10 @@ public:
     // Levels
     bool is_silent() const { return loudness <= 0.f; }
     float get_peak() const { return peak; }
+    float get_rms() const { return rms; }
     float get_loudness() const { return loudness; }
+    float get_envelope() const { return envelope; }
+    float get_envelope_slope() const { return envelope_slope; }
     float get_bass() const { return bass; }
     float get_mid() const { return mid; }
     float get_treble() const { return treble; }
@@ -123,6 +135,7 @@ public:
     PackedFloat32Array get_magnitudes() const;
     float get_spread() const { return spread; }
     float get_flux() const { return flux; }
+    float get_normalized_flux() const { return normalized_flux; }
     float get_flatness() const { return flatness; }
 
     // Width of one frequency bin in Hz 
