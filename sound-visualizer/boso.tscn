@@ -1,0 +1,47 @@
+[gd_scene format=3 uid="uid://dtr3ll1wdc3l5"]
+
+[ext_resource type="Shader" uid="uid://cb0yjapfun1lw" path="res://shaders/ftle_sphere.gdshader" id="1_i3gfb"]
+[ext_resource type="Script" uid="uid://3s3x6rdqnke0" path="res://ftle_sphere_controller.gd" id="2_mvhrd"]
+[ext_resource type="Script" uid="uid://b57fkiwvwphnb" path="res://orbit.gd" id="3_i3gfb"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_i3gfb"]
+render_priority = 0
+shader = ExtResource("1_i3gfb")
+shader_parameter/view_mode = 0
+shader_parameter/flow_direction = 0
+shader_parameter/field_a = 0
+shader_parameter/field_b = 0
+shader_parameter/blend = 0.0
+shader_parameter/scale_multiplier = 1.0
+shader_parameter/shell_radius = 0.96
+shader_parameter/slice_normal = Vector3(0, 0, 1)
+shader_parameter/slice_offset = 0.0
+shader_parameter/blocks = 16
+shader_parameter/step_size = 0.075
+shader_parameter/black_threshold = 0.48
+shader_parameter/contrast = 1.65
+shader_parameter/shell_rim_tint = 0.05
+
+[sub_resource type="SphereMesh" id="SphereMesh_mvhrd"]
+material = SubResource("ShaderMaterial_i3gfb")
+
+[sub_resource type="Environment" id="Environment_iy3fy"]
+background_mode = 1
+tonemap_mode = 3
+glow_intensity = 0.4
+glow_bloom = 0.15
+
+[node name="boso" type="Node3D" unique_id=884761273]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=2142358667]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0042057037, -0.0033342838, -0.00022268295)
+mesh = SubResource("SphereMesh_mvhrd")
+script = ExtResource("2_mvhrd")
+view_mode = 3
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1470222797]
+environment = SubResource("Environment_iy3fy")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1583213644]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0.5)
+script = ExtResource("3_i3gfb")

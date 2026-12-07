@@ -1,12 +1,12 @@
 extends MeshInstance3D
 
 @export_group("Audio")
-@export var bus_name: String = "Master"
+@export var bus_name: String = "spotify_kent"
 @export var effect_index: int = 0
 @export var min_freq: float = 20.0
 @export var max_freq: float = 16000.0
-## Maps 0 dBFS to an assumed acoustic SPL for ISO 226 evaluation (typically 85–95 dB).
-@export var spl_reference_db: float = 90.0
+## Maps 0 dBFS to an assumed acoustic SPL for ISO 226 evaluation (typically 85–110 dB).
+@export var spl_reference_db: float = 95.0
 @export var min_phon: float = 20.0
 @export var max_phon: float = 85.0
 
@@ -15,6 +15,8 @@ extends MeshInstance3D
 @export var history_len: int = 256
 ## Temporal smoothing (0 = raw, 0.8 = heavy smoothing).
 @export_range(0.0, 0.95) var smoothing: float = 0.25
+## Toggle on to feed fake sine ridges into the shader and verify displacement without audio.
+@export var test_signal: bool = false	
 
 # ISO 226:2003 standard reference points: [freq_hz, af, L_U, T_f]
 const ISO226_TABLE := [
@@ -43,16 +45,23 @@ var _band_edges: PackedFloat32Array
 var _band_params: Array[Vector3] = [] # Precomputed (af, L_U, T_f) per band
 var _prev_vals: PackedFloat32Array
 var _write_head: int = 0
+var _time: float = 0.0
 
 
 func _ready() -> void:
+	for device in AudioServer.get_input_device_list():
+		if "CABLE Output" in device or "Stereo Mix" in device:
+			AudioServer.input_device = device
+			break
+
 	var bus_idx := AudioServer.get_bus_index(bus_name)
+	assert(bus_idx != -1, "Audio bus '%s' not found." % bus_name)
 	_analyzer = AudioServer.get_bus_effect_instance(bus_idx, effect_index) as AudioEffectSpectrumAnalyzerInstance
 	assert(_analyzer != null, "Add AudioEffectSpectrumAnalyzer to bus '%s' at index %d." % [bus_name, effect_index])
 
 	_build_erb_bands()
 
-	_img = Image.create_empty(history_len, num_bands, false, Image.FORMAT_RF)
+	_img = Image.create_empty(history_len, num_bands, false, Image.FORMAT_RH)
 	_tex = ImageTexture.create_from_image(_img)
 
 	_mat = get_active_material(0) as ShaderMaterial
@@ -61,25 +70,30 @@ func _ready() -> void:
 	_mat.set_shader_parameter("tex_size", Vector2(history_len, num_bands))
 
 
-func _process(_delta: float) -> void:
-	if _analyzer == null:
+func _process(delta: float) -> void:
+	if _analyzer == null or _mat == null:
 		return
 
+	_time += delta
+
 	for b in num_bands:
-		var f_low := _band_edges[b]
-		var f_high := _band_edges[b + 1]
-		var mag_vec := _analyzer.get_magnitude_for_frequency_range(
-			f_low, f_high, AudioEffectSpectrumAnalyzerInstance.MAGNITUDE_MAX
-		)
-		var mag := (mag_vec.x + mag_vec.y) * 0.5
-		var db_fs := linear_to_db(maxf(mag, 1e-6))
-		var db_spl := db_fs + spl_reference_db
+		var norm_h: float
+		if test_signal:
+			norm_h = 0.5 + 0.5 * sin(_time * 4.0 + float(b) * 0.25)
+		else:
+			var f_low := _band_edges[b]
+			var f_high := _band_edges[b + 1]
+			var mag_vec := _analyzer.get_magnitude_for_frequency_range(
+				f_low, f_high, AudioEffectSpectrumAnalyzerInstance.MAGNITUDE_MAX
+			)
+			var mag := (mag_vec.x + mag_vec.y) * 0.5
+			var db_fs := linear_to_db(maxf(mag, 1e-6))
+			var db_spl := db_fs + spl_reference_db
 
-		var p := _band_params[b]
-		var phon := _spl_to_phon(db_spl, p.x, p.y, p.z)
-		var norm_h := clampf((phon - min_phon) / (max_phon - min_phon), 0.0, 1.0)
+			var p := _band_params[b]
+			var phon := _spl_to_phon(db_spl, p.x, p.y, p.z)
+			norm_h = clampf((phon - min_phon) / (max_phon - min_phon), 0.0, 1.0)
 
-		# Smooth slightly so height ridges don't jitter violently
 		norm_h = lerpf(norm_h, _prev_vals[b], smoothing)
 		_prev_vals[b] = norm_h
 		_img.set_pixel(_write_head, b, Color(norm_h, 0.0, 0.0, 1.0))
