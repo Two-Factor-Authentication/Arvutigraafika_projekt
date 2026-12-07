@@ -1,6 +1,7 @@
 extends Node3D
 
 @export var analyzer: AudioAnalyzer
+@export var camera: Camera3D
 @export_group("Mapping")
 @export var spatial_scale := Vector3(4.5, 1.65, 2.5)
 @export_range(0.0, 1.0) var decorrelation := 0.0
@@ -61,6 +62,7 @@ func _ready() -> void:
 		return
 	max_stars = maxi(2, max_stars)
 	original_scale = scale
+	beams.camera = camera if camera != null else get_viewport().get_camera_3d()
 	initialize_mapper()
 	initialize_stars()
 	initialize_connections()
@@ -236,7 +238,7 @@ func update_connections() -> void:
 
 # Changes the framing without changing the stored star positions
 func update_framing(delta: float) -> void:
-	var camera := get_viewport().get_camera_3d()
+	var active_camera := camera if camera != null else get_viewport().get_camera_3d()
 	if camera == null:
 		return
 

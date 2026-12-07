@@ -1,6 +1,7 @@
 extends RefCounted
 
 var active_beams: Array[Dictionary] = []
+var camera: Camera3D
 
 # Each connection gets its own animation so attacks don't have to wait
 func start_beam(owner: Node3D, elapsed_time: float, start: Vector3, end: Vector3, start_scale: float, end_scale: float, start_color: float, end_color: float, duration: float) -> void:
@@ -33,7 +34,6 @@ func update_beams(owner: Node3D, elapsed_time: float, zoom: float) -> bool:
 func draw_beam(owner: Node3D, beam: Dictionary, progress: float, zoom: float) -> void:
 	var mesh: ImmediateMesh = beam.mesh
 	mesh.clear_surfaces()
-	var camera := owner.get_viewport().get_camera_3d()
 	if camera == null:
 		return
 	var start: Vector3 = beam.start
