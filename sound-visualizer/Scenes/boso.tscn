@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://dtr3ll1wdc3l5"]
 
-[ext_resource type="Shader" uid="uid://cb0yjapfun1lw" path="res://shaders/ftle_sphere.gdshader" id="1_i3gfb"]
-[ext_resource type="Script" uid="uid://3s3x6rdqnke0" path="res://ftle_sphere_controller.gd" id="2_mvhrd"]
-[ext_resource type="Script" uid="uid://b57fkiwvwphnb" path="res://orbit.gd" id="3_i3gfb"]
+[ext_resource type="Shader" uid="uid://cb0yjapfun1lw" path="res://Shaders/ftle_sphere.gdshader" id="1_yklhx"]
+[ext_resource type="Script" uid="uid://3s3x6rdqnke0" path="res://ftle_sphere_controller.gd" id="2_4s447"]
+[ext_resource type="Script" uid="uid://b57fkiwvwphnb" path="res://Scripts/orbit.gd" id="3_a3f2i"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_i3gfb"]
 render_priority = 0
-shader = ExtResource("1_i3gfb")
+shader = ExtResource("1_yklhx")
 shader_parameter/view_mode = 0
 shader_parameter/flow_direction = 0
 shader_parameter/field_a = 0
@@ -36,12 +36,11 @@ glow_bloom = 0.15
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=2142358667]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0042057037, -0.0033342838, -0.00022268295)
 mesh = SubResource("SphereMesh_mvhrd")
-script = ExtResource("2_mvhrd")
-view_mode = 3
+script = ExtResource("2_4s447")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1470222797]
 environment = SubResource("Environment_iy3fy")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1583213644]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0.5)
-script = ExtResource("3_i3gfb")
+script = ExtResource("3_a3f2i")
