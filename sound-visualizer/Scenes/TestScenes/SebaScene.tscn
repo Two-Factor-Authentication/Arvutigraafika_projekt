@@ -21,7 +21,7 @@ shader_parameter/glow_energy = 1.50000007125
 shader_parameter/depth_strength = 0.15
 shader_parameter/flash_decay = 6.0
 
-[sub_resource type="SphereMesh" id="SphereMesh_yf5fn"]
+[sub_resource type="SphereMesh" id="SphereMesh_46dfp"]
 material = SubResource("ShaderMaterial_d0u6y")
 radius = 0.05
 height = 0.1
@@ -33,7 +33,7 @@ transform_format = 1
 use_colors = true
 use_custom_data = true
 instance_count = 1
-mesh = SubResource("SphereMesh_yf5fn")
+mesh = SubResource("SphereMesh_46dfp")
 buffer = PackedFloat32Array(0, 11.999999, 0, 0, 0, 0.005, 0.0053475937, 0.2826087, -12, 11.999998, 0, 0, 0, 0, -0.05882353, 0.28260866, 0.29366064, 10.145898, 0, 0)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_diecf"]
@@ -62,10 +62,11 @@ bus = &"Music"
 
 [node name="AudioAnalyzer" type="AudioAnalyzer" parent="." unique_id=2146358531]
 
-[node name="Constellation" type="Node3D" parent="." unique_id=1207275155 node_paths=PackedStringArray("analyzer")]
+[node name="Constellation" type="Node3D" parent="." unique_id=1207275155 node_paths=PackedStringArray("analyzer", "camera")]
 transform = Transform3D(0.8660254, -0.12940952, 0.4829629, 0, 0.9659258, 0.25881904, -0.5, -0.22414386, 0.83651626, 0, 2.5, 0)
 script = ExtResource("1_mdxy7")
 analyzer = NodePath("../AudioAnalyzer")
+camera = NodePath("../Camera3D")
 decorrelation = 1.0
 framing_area = Rect2(0.02, 0.02, 0.98, 0.45)
 

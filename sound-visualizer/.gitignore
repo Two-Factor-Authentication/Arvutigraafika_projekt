@@ -10,4 +10,6 @@
 .godot/
 bin/~*
 
+
+*.tmp
 .vscode/

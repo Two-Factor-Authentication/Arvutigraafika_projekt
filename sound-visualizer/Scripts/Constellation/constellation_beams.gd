@@ -7,6 +7,7 @@ var camera: Camera3D
 func start_beam(owner: Node3D, elapsed_time: float, start: Vector3, end: Vector3, start_scale: float, end_scale: float, start_color: float, end_color: float, duration: float) -> void:
 	var node := MeshInstance3D.new()
 	var mesh := ImmediateMesh.new()
+	node.layers = 2;
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://Shaders/constellation_beam.gdshader")
 	material.set_shader_parameter("start_color_factor", start_color)

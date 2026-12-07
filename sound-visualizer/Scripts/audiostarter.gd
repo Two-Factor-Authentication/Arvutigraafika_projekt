@@ -2,10 +2,11 @@ class_name AudioStarter
 extends Node3D
 
 
-@onready var micAudioPlayer: Node = $AudioDude2
-@onready var fileAudioPlayer: Node = $AudioDude
-@onready var fileAudioStreamPlayer: AudioStreamPlayer = $AudioDude/AudioStreamPlayer
-@onready var micAudioStreamPlayer: AudioStreamPlayer = $AudioDude2/AudioStreamPlayer
+
+@onready var audioPlayer: Node = $Audio
+@onready var fileAudioStreamPlayer: AudioStreamPlayer = $Audio/MusicAudioStreamPlayer
+@onready var micAudioStreamPlayer: AudioStreamPlayer = $Audio/MicAudioStreamPlayer
+@onready var audioAnalyzer: AudioAnalyzer = $Audio/AudioAnalyzer
 
 @onready var select_sound: Control = $UILayer/SelectSound
 @onready var data_canvas: Control = $UILayer/DataPanel
@@ -19,9 +20,12 @@ func start_playing(is_mic : bool, path : String):
 	data_canvas.visible = true;
 	print("Started playing")
 	select_sound.visible = false;
+	audioPlayer.process_mode = Node.PROCESS_MODE_INHERIT;
 	if is_mic:
-		micAudioPlayer.process_mode = Node.PROCESS_MODE_INHERIT;
-		fileAudioPlayer.process_mode = Node.PROCESS_MODE_DISABLED;
+		
+		audioAnalyzer.bus_name = "Record"
+		audioAnalyzer.window_size = 1024
+		audioAnalyzer.db_floor = -30
 		micAudioStreamPlayer.play()
 		return
 	else:
@@ -39,6 +43,7 @@ func start_playing(is_mic : bool, path : String):
 			fileAudioStreamPlayer.stream = AudioStreamOggVorbis.load_from_file(path)
 			fileAudioStreamPlayer.stream.loop = true;		
 			
-		fileAudioPlayer.process_mode = Node.PROCESS_MODE_INHERIT;
-		fileAudioStreamPlayer.play();
-		micAudioPlayer.process_mode = Node.PROCESS_MODE_DISABLED;
+		audioAnalyzer.bus_name = "Music"
+		audioAnalyzer.window_size = 1024
+		audioAnalyzer.db_floor = -60
+		fileAudioStreamPlayer.play()

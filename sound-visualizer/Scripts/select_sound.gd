@@ -18,6 +18,9 @@ var use_mic : bool = false;
 var use_default : bool = false;
 signal start_pressed(use_mic: bool, path: String)
 
+func _ready() -> void:
+	default_toggle.button_pressed = true;
+	default_toggle.emit_signal("pressed");
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
