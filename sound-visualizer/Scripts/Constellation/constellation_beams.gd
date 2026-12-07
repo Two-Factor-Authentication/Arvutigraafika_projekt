@@ -3,7 +3,7 @@ extends RefCounted
 var active_beams: Array[Dictionary] = []
 
 # Each connection gets its own animation so attacks don't have to wait
-func start_beam(owner: Node3D, elapsed_time: float, path: PackedVector3Array, start_scale: float, end_scale: float, start_color: float, end_color: float, duration: float) -> void:
+func start_beam(owner: Node3D, elapsed_time: float, start: Vector3, end: Vector3, start_scale: float, end_scale: float, start_color: float, end_color: float, duration: float) -> void:
 	var node := MeshInstance3D.new()
 	var mesh := ImmediateMesh.new()
 	var material := ShaderMaterial.new()
@@ -13,7 +13,7 @@ func start_beam(owner: Node3D, elapsed_time: float, path: PackedVector3Array, st
 	node.mesh = mesh
 	node.material_override = material
 	owner.add_child(node)
-	active_beams.append({"node": node, "mesh": mesh, "material": material, "path": path, "start_scale": start_scale, "end_scale": end_scale, "birth": elapsed_time, "duration": duration})
+	active_beams.append({"node": node, "mesh": mesh, "material": material, "start": start, "end": end, "start_scale": start_scale, "end_scale": end_scale, "birth": elapsed_time, "duration": duration})
 
 
 func update_beams(owner: Node3D, elapsed_time: float, zoom: float) -> bool:
@@ -36,27 +36,24 @@ func draw_beam(owner: Node3D, beam: Dictionary, progress: float, zoom: float) ->
 	var camera := owner.get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	var path: PackedVector3Array = beam.path
-	var distances := PackedFloat32Array([0.0])
-	for i in range(1, path.size()):
-		distances.append(distances[-1] + path[i].distance_to(path[i - 1]))
-	var total := distances[-1]
-	if total < 0.000001:
+	var start: Vector3 = beam.start
+	var end: Vector3 = beam.end
+	var direction := end - start
+	if direction.length_squared() < 0.000000000001:
 		return
 	var view := owner.global_transform.basis.inverse() * camera.global_transform.basis.z
+	var side := direction.normalized().cross(view).normalized()
 	beam.material.set_shader_parameter("progress", progress)
-	var offsets := PackedVector3Array()
-	# Shares the edges between segments so the beam doesn't have gaps
-	for i in path.size():
-		var direction := path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]
-		var side := direction.normalized().cross(view).normalized()
-		var width := lerpf(float(beam.start_scale), float(beam.end_scale), distances[i] / total)
-		offsets.append(side * 0.11 * width / zoom)
+
+	# Matches the width of both stars
+	var start_offset := side * 0.11 * float(beam.start_scale) / zoom
+	var end_offset := side * 0.11 * float(beam.end_scale) / zoom
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(path.size() - 1):
-		for corner in [Vector2i(i, 0), Vector2i(i, 1), Vector2i(i + 1, 1), Vector2i(i, 0), Vector2i(i + 1, 1), Vector2i(i + 1, 0)]:
-			mesh.surface_set_uv(Vector2(distances[corner.x] / total, corner.y))
-			mesh.surface_add_vertex(path[corner.x] + offsets[corner.x] * (2.0 * corner.y - 1.0))
+	for uv in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]:
+		var point := start.lerp(end, uv.x)
+		var offset := start_offset.lerp(end_offset, uv.x)
+		mesh.surface_set_uv(uv)
+		mesh.surface_add_vertex(point + offset * (2.0 * uv.y - 1.0))
 	mesh.surface_end()
 
 

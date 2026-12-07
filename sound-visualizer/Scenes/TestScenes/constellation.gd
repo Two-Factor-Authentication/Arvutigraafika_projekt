@@ -52,8 +52,6 @@ var last_spawn_audio := -100.0
 var last_scale := 1.0
 var last_color := 0.5
 var beam_durations := PackedFloat32Array()
-var paths: Array[PackedVector3Array] = []
-var pending_path := PackedVector3Array()
 
 
 func _ready() -> void:
@@ -94,7 +92,6 @@ func initialize_stars() -> void:
 	birth_times.resize(max_stars)
 	segments.resize(max_stars)
 	beam_durations.resize(max_stars)
-	paths.resize(max_stars)
 	for i in max_stars:
 		hide_star(i)
 
@@ -140,7 +137,6 @@ func process_audio_frame(frame: Dictionary) -> bool:
 		clear_history()
 		last_audio_time = -1.0
 		new_phrase = true
-		pending_path.clear()
 		last_spawn_audio = -100.0
 		mapper.reset()
 	var dt := clampf(timestamp - last_audio_time, 0.001, 0.1) if last_audio_time >= 0.0 else 0.010667
@@ -160,18 +156,12 @@ func process_audio_frame(frame: Dictionary) -> bool:
 	var confidence: float = result.confidence
 	var ratio: float = result.ratio
 	var tint: float = mapper.color_factor(frame, dt)
-	if new_phrase or attack:
-		pending_path.clear()
-	if not new_phrase:
-		pending_path.append(pos)
-		if pending_path.size() > 64:
-			pending_path.remove_at(0)
 	var spawn := should_spawn(timestamp, attack)
 	var attack_strength := clampf((ratio - 1.0) / 5.0, 0.0, 1.0) if attack else 0.0
 	var strength := clampf(pow(confidence, 1.5) + attack_strength * 0.35, 0.0, 1.0)
 	if not spawn:
 		return false
-	add_star(pos, strength, attack_strength, tint, timestamp, attack)
+	add_star(pos, strength, attack_strength, tint, timestamp)
 	if attack:
 		mapper.armed = false
 	return true
@@ -185,7 +175,7 @@ func should_spawn(timestamp: float, attack: bool) -> bool:
 	return gap >= (attack_interval if attack else min_spawn_interval)
 
 
-func add_star(pos: Vector3, strength: float, attack: float, tint: float, timestamp: float, sharp: bool) -> void:
+func add_star(pos: Vector3, strength: float, attack: float, tint: float, timestamp: float) -> void:
 	var connect_to_previous := star_count > 0 and not new_phrase
 	if new_phrase:
 		current_segment += 1
@@ -199,19 +189,16 @@ func add_star(pos: Vector3, strength: float, attack: float, tint: float, timesta
 	stars.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * (star_scale / framing.zoom)), pos))
 	stars.set_instance_custom_data(i, Color(elapsed_time, tint, 1.0, attack))
 	beam_durations[i] = 0.0
-	paths[i] = PackedVector3Array()
 	if connect_to_previous and last_star_position.distance_to(pos) >= 0.001:
 		var duration := maxf(0.01, beam_duration * lerpf(1.5, 0.65, attack))
 		beam_durations[i] = duration
-		paths[i] = make_path(last_star_position, pos, sharp)
-		beams.start_beam(self, elapsed_time, paths[i], last_scale, star_scale, last_color, tint, duration)
+		beams.start_beam(self, elapsed_time, last_star_position, pos, last_scale, star_scale, last_color, tint, duration)
 	write_head = (write_head + 1) % max_stars
 	star_count = mini(star_count + 1, max_stars)
 	last_scale = star_scale
 	last_color = tint
 	last_star_position = pos
 	last_spawn_audio = timestamp
-	pending_path.clear()
 
 
 func hide_star(i: int) -> void:
@@ -235,17 +222,15 @@ func update_connections() -> void:
 	for j in range(star_count - 1):
 		var a := (oldest + j) % max_stars
 		var b := (oldest + j + 1) % max_stars
-		if paths[b].size() < 2 or elapsed_time - birth_times[b] < beam_durations[b] or segments[a] != segments[b]:
+		if beam_durations[b] <= 0.0 or elapsed_time - birth_times[b] < beam_durations[b] or segments[a] != segments[b]:
 			continue
 		if not started:
 			line_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 			started = true
-		var path := paths[b]
-		for k in range(path.size() - 1):
-			for n in [k, k + 1]:
-				var weight := float(n) / float(path.size() - 1)
-				line_mesh.surface_set_uv(Vector2(lerpf(birth_times[a], birth_times[b], weight), 0.0))
-				line_mesh.surface_add_vertex(path[n])
+		line_mesh.surface_set_uv(Vector2(birth_times[a], 0.0))
+		line_mesh.surface_add_vertex(positions[a])
+		line_mesh.surface_set_uv(Vector2(birth_times[b], 0.0))
+		line_mesh.surface_add_vertex(positions[b])
 	if started:
 		line_mesh.surface_end()
 
@@ -276,33 +261,6 @@ func update_framing(delta: float) -> void:
 			var i := (oldest + j) % max_stars
 			var star_scale := star_scales[i] / framing.zoom
 			stars.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * star_scale), positions[i]))
-
-# Uses the positions between stars, rounds off the corners a little
-func make_path(start: Vector3, end: Vector3, sharp: bool) -> PackedVector3Array:
-	var straight := PackedVector3Array([start, end])
-	if sharp or pending_path.size() < 8:
-		return straight
-
-	var distance := start.distance_to(end)
-	if distance < 0.001:
-		return straight
-
-	var middle_index := floori(pending_path.size() * 0.5)
-	var middle := pending_path[middle_index]
-	var offset := middle - start.lerp(end, 0.5)
-
-	# Skips curves if the points stray too far from the line
-	if offset.length() > distance * 0.15:
-		return straight
-
-	offset = offset.limit_length(distance * 0.05)
-
-	var path := PackedVector3Array()
-	for i in range(7):
-		var t := float(i) / 6.0
-		path.append(start.lerp(end, t) + offset * 4.0 * t * (1.0 - t))
-
-	return path
 
 # Clears the old song if the analyzer starts over
 func clear_history() -> void:
