@@ -3,12 +3,12 @@
 importer="glsl"
 type="RDShaderFile"
 uid="uid://ban3ckmu4t67"
-path="res://.godot/imported/resolve_detail.glsl-dc716d01437ecfabc41e09d8386d4c28.res"
+path="res://.godot/imported/resolve_detail.glsl-50d87a704e8aca10891831d112c0b22a.res"
 
 [deps]
 
-source_file="res://shaders/resolve_detail.glsl"
-dest_files=["res://.godot/imported/resolve_detail.glsl-dc716d01437ecfabc41e09d8386d4c28.res"]
+source_file="res://Shaders/resolve_detail.glsl"
+dest_files=["res://.godot/imported/resolve_detail.glsl-50d87a704e8aca10891831d112c0b22a.res"]
 
 [params]
 
