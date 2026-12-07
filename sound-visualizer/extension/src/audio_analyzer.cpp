@@ -444,6 +444,7 @@ Array AudioAnalyzer::consume_feature_frames()
         data["centroid"] = frame.centroid;
         data["spread"] = frame.spread;
         data["flux"] = frame.flux;
+        data["normalized_flux"] = frame.normalized_flux;
         data["flatness"] = frame.flatness;
         data["bass"] = frame.bass;
         data["mid"] = frame.mid;
