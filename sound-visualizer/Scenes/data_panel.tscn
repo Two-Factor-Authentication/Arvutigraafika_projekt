@@ -1,0 +1,84 @@
+[gd_scene format=3 uid="uid://fkkhhtfw7g8u"]
+
+[ext_resource type="Script" uid="uid://ufbhomhgufq0" path="res://Scripts/debugdata.gd" id="1_j0c4q"]
+
+[node name="DataPanel" type="Control" unique_id=500729478]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("1_j0c4q")
+
+[node name="DebugPanel" type="Panel" parent="." unique_id=662871068]
+visible = false
+modulate = Color(1, 1, 1, 0.64705884)
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.5
+anchor_right = 2.55
+anchor_bottom = 4.675
+offset_top = -20.0
+offset_right = 40.0
+offset_bottom = 199.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="DebugPanel" unique_id=1805073357]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="FPSLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=1362752411]
+layout_mode = 2
+text = "FPS:"
+
+[node name="LoudLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=914217341]
+layout_mode = 2
+text = "Loudness: "
+
+[node name="PeakLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=15862406]
+layout_mode = 2
+text = "Peak:"
+
+[node name="TrebleLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=559716481]
+layout_mode = 2
+text = "Treble:"
+
+[node name="MidLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=752764593]
+layout_mode = 2
+text = "Mid: "
+
+[node name="BassLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=1004907484]
+layout_mode = 2
+text = "Bass: "
+
+[node name="CentroidLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=692561761]
+layout_mode = 2
+text = "Centroid:"
+
+[node name="SpreadLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=1395108723]
+layout_mode = 2
+text = "Spread:"
+
+[node name="FluxLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=901963417]
+layout_mode = 2
+text = "Flux:"
+
+[node name="NFluxLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=133572972]
+layout_mode = 2
+text = "N_Flux"
+
+[node name="FlatLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=30808740]
+layout_mode = 2
+text = "Flatness:"
+
+[node name="RMSLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=331192253]
+layout_mode = 2
+text = "RMS:"
+
+[node name="EnvelopeLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=1463565722]
+layout_mode = 2
+text = "Envelope:"
+
+[node name="ESlopeLabel" type="Label" parent="DebugPanel/VBoxContainer" unique_id=995606605]
+layout_mode = 2
+text = "E_Slope:"

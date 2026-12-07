@@ -35,6 +35,10 @@ func _process(_dt):
 	#print_levels()
 	AudioValueManager.update_audio_values(round_to_dec(analyzer.get_loudness(), 3),
 	round_to_dec(analyzer.get_peak(), 3), round_to_dec(analyzer.get_treble(), 3), round_to_dec(analyzer.get_mid(), 3),
-	round_to_dec(analyzer.get_bass(), 3), int(analyzer.get_centroid()))
+	round_to_dec(analyzer.get_bass(), 3), int(analyzer.get_centroid()), int(analyzer.get_spread()),
+	round_to_dec(analyzer.get_flux(), 3), round_to_dec(analyzer.get_normalized_flux(), 3),
+	round_to_dec(analyzer.get_flatness(), 3), round_to_dec(analyzer.get_rms(), 3),
+	round_to_dec(analyzer.get_envelope(), 3), round_to_dec(analyzer.get_envelope_slope(), 3),
+	analyzer.is_silent())
 	
 	

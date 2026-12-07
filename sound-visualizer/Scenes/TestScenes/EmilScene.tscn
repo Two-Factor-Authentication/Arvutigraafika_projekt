@@ -6,9 +6,10 @@
 [ext_resource type="Shader" uid="uid://bf23acwe3a2on" path="res://Shaders/Atmosphere.gdshader" id="2_t701g"]
 [ext_resource type="AudioStream" uid="uid://ptj48qadox18" path="res://Audio/fixed.ogg" id="2_tu86s"]
 [ext_resource type="PackedScene" uid="uid://c3ys8hbe7xfks" path="res://Scenes/SelectSound.tscn" id="6_xboal"]
+[ext_resource type="PackedScene" uid="uid://fkkhhtfw7g8u" path="res://Scenes/data_panel.tscn" id="7_hnpw4"]
 [ext_resource type="PackedScene" uid="uid://b0nt4n13a6448" path="res://addons/starlight/Stars.tscn" id="7_xboal"]
+[ext_resource type="PackedScene" uid="uid://ce76nv3h7n1ls" path="res://Scenes/PauseMenu.tscn" id="8_hnpw4"]
 [ext_resource type="Script" uid="uid://bhbk6ybs6wua5" path="res://addons/starlight/StarGenerator.gd" id="8_m06hl"]
-[ext_resource type="Script" uid="uid://ufbhomhgufq0" path="res://Scripts/debugdata.gd" id="9_tbbbm"]
 
 [sub_resource type="Environment" id="Environment_g4v7s"]
 background_energy_multiplier = 0.0
@@ -149,63 +150,12 @@ rings = 12
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=2033875695]
 layer = 5
 
+[node name="PauseMenu" parent="UILayer" unique_id=1085820366 instance=ExtResource("8_hnpw4")]
+z_index = 1
+
+[node name="DataPanel" parent="UILayer" unique_id=500729478 instance=ExtResource("7_hnpw4")]
+
 [node name="SelectSound" parent="UILayer" unique_id=1369480133 instance=ExtResource("6_xboal")]
-
-[node name="DataCanvas" type="Control" parent="UILayer" unique_id=82231397]
-visible = false
-layout_mode = 3
-anchors_preset = 0
-offset_right = 40.0
-offset_bottom = 40.0
-script = ExtResource("9_tbbbm")
-
-[node name="DebugPanel" type="Panel" parent="UILayer/DataCanvas" unique_id=834690746]
-visible = false
-modulate = Color(1, 1, 1, 0.64705884)
-layout_mode = 1
-anchors_preset = -1
-anchor_top = 0.5
-anchor_right = 2.55
-anchor_bottom = 4.675
-offset_top = -20.0
-offset_right = 40.0
-offset_bottom = 20.0
-grow_vertical = 2
-metadata/_edit_use_anchors_ = true
-
-[node name="VBoxContainer" type="VBoxContainer" parent="UILayer/DataCanvas/DebugPanel" unique_id=123460514]
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
-
-[node name="FPSLabel" type="Label" parent="UILayer/DataCanvas/DebugPanel/VBoxContainer" unique_id=1633594734]
-layout_mode = 2
-text = "FPS:"
-
-[node name="LoudLabel" type="Label" parent="UILayer/DataCanvas/DebugPanel/VBoxContainer" unique_id=1783708181]
-layout_mode = 2
-text = "Loudness: "
-
-[node name="PeakLabel" type="Label" parent="UILayer/DataCanvas/DebugPanel/VBoxContainer" unique_id=440310974]
-layout_mode = 2
-text = "Peak:"
-
-[node name="TrebleLabel" type="Label" parent="UILayer/DataCanvas/DebugPanel/VBoxContainer" unique_id=1397832344]
-layout_mode = 2
-text = "Treble:"
-
-[node name="MidLabel" type="Label" parent="UILayer/DataCanvas/DebugPanel/VBoxContainer" unique_id=1987213844]
-layout_mode = 2
-text = "Mid: "
-
-[node name="BassLabel" type="Label" parent="UILayer/DataCanvas/DebugPanel/VBoxContainer" unique_id=757863517]
-layout_mode = 2
-text = "Bass: "
-
-[node name="CentroidLabel" type="Label" parent="UILayer/DataCanvas/DebugPanel/VBoxContainer" unique_id=1688857278]
-layout_mode = 2
-text = "Centroid:
-"
 
 [node name="Stars" parent="." unique_id=1826609255 instance=ExtResource("7_xboal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7000)

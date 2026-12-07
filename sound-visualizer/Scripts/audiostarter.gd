@@ -8,7 +8,7 @@ extends Node3D
 @onready var micAudioStreamPlayer: AudioStreamPlayer = $AudioDude2/AudioStreamPlayer
 
 @onready var select_sound: Control = $UILayer/SelectSound
-@onready var data_canvas: Control = $UILayer/DataCanvas
+@onready var data_canvas: Control = $UILayer/DataPanel
 
 
 func _ready() -> void:

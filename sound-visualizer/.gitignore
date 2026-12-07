@@ -9,3 +9,5 @@
 .sconsign.dblite
 .godot/
 bin/~*
+
+.vscode/

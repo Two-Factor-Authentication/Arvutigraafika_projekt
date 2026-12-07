@@ -1,0 +1,58 @@
+[gd_scene format=3 uid="uid://ce76nv3h7n1ls"]
+
+[ext_resource type="Script" uid="uid://cq3622l66oqou" path="res://Scripts/pause_menu.gd" id="1_lj4oq"]
+
+[node name="PauseMenu" type="Control" unique_id=1085820366]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lj4oq")
+
+[node name="Panel" type="Panel" parent="." unique_id=44983401]
+visible = false
+modulate = Color(1, 1, 1, 0.7647059)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -75.0
+offset_right = 200.0
+offset_bottom = 75.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel" unique_id=1395879144]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -20.0
+offset_right = 20.0
+offset_bottom = 40.0
+grow_horizontal = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="Panel/VBoxContainer" unique_id=997265747]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "PAUSED"
+
+[node name="ResumeButton" type="Button" parent="Panel/VBoxContainer" unique_id=1072628468]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Resume"
+
+[node name="MenuButton" type="Button" parent="Panel/VBoxContainer" unique_id=1622380133]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Menu"
+
+[connection signal="pressed" from="Panel/VBoxContainer/ResumeButton" to="." method="_on_resume_button_pressed"]
+[connection signal="pressed" from="Panel/VBoxContainer/MenuButton" to="." method="_on_menu_button_pressed"]

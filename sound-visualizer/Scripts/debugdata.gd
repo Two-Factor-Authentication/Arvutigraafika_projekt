@@ -7,6 +7,13 @@ extends Control
 @onready var mid_label: Label = $DebugPanel/VBoxContainer/MidLabel
 @onready var bass_label: Label = $DebugPanel/VBoxContainer/BassLabel
 @onready var centroid_label: Label = $DebugPanel/VBoxContainer/CentroidLabel
+@onready var spread_label: Label = $DebugPanel/VBoxContainer/SpreadLabel
+@onready var flux_label: Label = $DebugPanel/VBoxContainer/FluxLabel
+@onready var n_flux_label: Label = $DebugPanel/VBoxContainer/NFluxLabel
+@onready var rms_label: Label = $DebugPanel/VBoxContainer/RMSLabel
+@onready var envelope_label: Label = $DebugPanel/VBoxContainer/EnvelopeLabel
+@onready var e_slope_label: Label = $DebugPanel/VBoxContainer/ESlopeLabel
+@onready var flat_label: Label = $DebugPanel/VBoxContainer/FlatLabel
 
 @onready var debug_panel: Panel = $DebugPanel
 
@@ -32,4 +39,12 @@ func update_menu() -> void:
 	mid_label.text = "Mid: %.2f" % AudioValueManager.mid
 	bass_label.text = "Bass: %.2f" % AudioValueManager.bass
 	centroid_label.text = "Centroid: " + str(AudioValueManager.centroid) + "Hz"
+	
+	spread_label.text = "Spread: " + str(AudioValueManager.spread) + "Hz"
+	flux_label.text = "Flux: %.2f" % AudioValueManager.flux
+	n_flux_label.text = "N_Flux: %.2f" % AudioValueManager.norm_flux
+	rms_label.text = "RMS: %.2f" % AudioValueManager.rms
+	envelope_label.text = "Envelope: %.2f" % AudioValueManager.envelope
+	e_slope_label.text = "E_Slope: %.2f" % AudioValueManager.envelope_slope
+	flat_label.text = "Flatness: %.2f" % AudioValueManager.flatness
 	
