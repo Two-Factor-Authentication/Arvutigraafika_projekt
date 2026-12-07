@@ -136,6 +136,7 @@ db_floor = -30.0
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, -1, 0)
 
 [node name="CSGSphere3D" type="CSGSphere3D" parent="Planet" unique_id=1692558863]
+visible = false
 layers = 2
 material_override = SubResource("ShaderMaterial_htaxf")
 radial_segments = 24
@@ -144,8 +145,8 @@ rings = 12
 [node name="CSGSphere3D2" type="CSGSphere3D" parent="Planet" unique_id=1454371607]
 layers = 2
 material_override = SubResource("ShaderMaterial_t701g")
-radial_segments = 24
-rings = 12
+radial_segments = 36
+rings = 24
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=2033875695]
 layer = 5
