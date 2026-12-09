@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ce76nv3h7n1ls"]
 
-[ext_resource type="Script" uid="uid://cq3622l66oqou" path="res://Scripts/pause_menu.gd" id="1_lj4oq"]
+[ext_resource type="Script" uid="uid://cq3622l66oqou" path="res://Scripts/UIScripts/pause_menu.gd" id="1_lj4oq"]
 
 [node name="PauseMenu" type="Control" unique_id=1085820366]
 process_mode = 3

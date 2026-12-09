@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://q7jk2kqyouqt"]
 
 [ext_resource type="AudioStream" uid="uid://ptj48qadox18" path="res://Audio/fixed.ogg" id="1_46dfp"]
-[ext_resource type="Script" uid="uid://ck3qwws80v2v0" path="res://Scenes/TestScenes/constellation.gd" id="1_mdxy7"]
+[ext_resource type="Script" uid="uid://ck3qwws80v2v0" path="res://Scripts/Constellation/constellation.gd" id="1_mdxy7"]
 [ext_resource type="Shader" uid="uid://oige4wnxlpam" path="res://Shaders/constellation_star.gdshader" id="2_diecf"]
 [ext_resource type="Shader" uid="uid://co1snuwomqbsg" path="res://Shaders/constellation_line.gdshader" id="4_46dfp"]
 

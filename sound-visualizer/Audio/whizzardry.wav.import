@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://cqm8g5xf2qheb"
-path="res://.godot/imported/whizzardry.wav-90398096ce8941fa54dcdbfbb2ac970f.sample"
+path="res://.godot/imported/whizzardry.wav-66716a728c050fb7fa7aa475e500d788.sample"
 
 [deps]
 
-source_file="res://Audio/music/whizzardry.wav"
-dest_files=["res://.godot/imported/whizzardry.wav-90398096ce8941fa54dcdbfbb2ac970f.sample"]
+source_file="res://Audio/whizzardry.wav"
+dest_files=["res://.godot/imported/whizzardry.wav-66716a728c050fb7fa7aa475e500d788.sample"]
 
 [params]
 

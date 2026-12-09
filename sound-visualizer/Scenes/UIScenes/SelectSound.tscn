@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c3ys8hbe7xfks"]
 
-[ext_resource type="Script" uid="uid://bal8544xludb5" path="res://Scripts/select_sound.gd" id="1_qga37"]
+[ext_resource type="Script" uid="uid://bal8544xludb5" path="res://Scripts/UIScripts/select_sound.gd" id="1_qga37"]
 
 [node name="SelectSound" type="Control" unique_id=1369480133]
 layout_mode = 3
