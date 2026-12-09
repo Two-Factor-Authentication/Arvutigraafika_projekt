@@ -10,8 +10,8 @@
 [ext_resource type="PackedScene" uid="uid://b0nt4n13a6448" path="res://addons/starlight/Stars.tscn" id="7_xboal"]
 [ext_resource type="PackedScene" uid="uid://ce76nv3h7n1ls" path="res://Scenes/PauseMenu.tscn" id="8_hnpw4"]
 [ext_resource type="Script" uid="uid://bhbk6ybs6wua5" path="res://addons/starlight/StarGenerator.gd" id="8_m06hl"]
-[ext_resource type="Shader" uid="uid://cb0yjapfun1lw" path="res://Shaders/ftle_sphere.gdshader" id="9_11t7j"]
-[ext_resource type="Script" uid="uid://3s3x6rdqnke0" path="res://ftle_sphere_controller.gd" id="10_h0m38"]
+[ext_resource type="Shader" uid="uid://cb0yjapfun1lw" path="res://Shaders/Planeet/ftle_sphere.gdshader" id="9_11t7j"]
+[ext_resource type="Script" uid="uid://3s3x6rdqnke0" path="res://Scripts/Planeet/ftle_sphere_controller.gd" id="10_h0m38"]
 
 [sub_resource type="Environment" id="Environment_g4v7s"]
 background_energy_multiplier = 0.0
