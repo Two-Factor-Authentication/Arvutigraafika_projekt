@@ -16,7 +16,7 @@
 [ext_resource type="Shader" uid="uid://co1snuwomqbsg" path="res://Shaders/constellation_line.gdshader" id="15_obpdw"]
 
 [sub_resource type="Environment" id="Environment_g4v7s"]
-background_mode = 1
+background_energy_multiplier = 0.0
 ambient_light_energy = 0.0
 glow_enabled = true
 glow_intensity = 0.8
@@ -226,17 +226,17 @@ metadata/_edit_use_anchors_ = true
 
 [node name="SubViewport" type="SubViewport" parent="BackgroundViewportContainer2" unique_id=1847710930]
 handle_input_locally = false
-canvas_cull_mask = 4294967288
 size = Vector2i(1152, 648)
 render_target_update_mode = 4
 
 [node name="PerspectiveCam3D" type="Camera3D" parent="BackgroundViewportContainer2/SubViewport" unique_id=348923253]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 4)
-cull_mask = 5
+cull_mask = 7
 current = true
 fov = 40.0
 
 [node name="OrthoViewportContainer" type="SubViewportContainer" parent="." unique_id=1770036443]
+visible = false
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -246,10 +246,11 @@ stretch = true
 metadata/_edit_use_anchors_ = true
 
 [node name="SubViewport" type="SubViewport" parent="OrthoViewportContainer" unique_id=1036513822]
-transparent_bg = true
 handle_input_locally = false
+use_debanding = true
+canvas_cull_mask = 4294967290
 size = Vector2i(1152, 648)
-render_target_update_mode = 4
+render_target_update_mode = 0
 
 [node name="OrthoCam3D" type="Camera3D" parent="OrthoViewportContainer/SubViewport" unique_id=1652807732]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16298187, 4)
@@ -276,22 +277,22 @@ render_target_update_mode = 0
 
 [node name="PerspectiveCam3D" type="Camera3D" parent="PlanetViewportContainer/SubViewport" unique_id=593438846]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 4)
-cull_mask = 4
+cull_mask = 7
 current = true
 fov = 40.0
 
 [node name="Constellation" type="Node3D" parent="." unique_id=1656525686 node_paths=PackedStringArray("analyzer", "camera")]
-transform = Transform3D(0.8660254, -0.12940952, 0.4829629, 0, 0.9659258, 0.25881904, -0.5, -0.22414386, 0.83651626, 0, 2.5, 0)
+transform = Transform3D(0.8660254, -0.12940952, 0.4829629, 0, 0.9659258, 0.25881904, -0.5, -0.22414386, 0.83651626, 0, -0.6841774, 0)
 script = ExtResource("13_3u2ue")
 analyzer = NodePath("../Audio/AudioAnalyzer")
-camera = NodePath("../OrthoViewportContainer/SubViewport/OrthoCam3D")
+camera = NodePath("../BackgroundViewportContainer2/SubViewport/PerspectiveCam3D")
 decorrelation = 1.0
 framing_area = Rect2(0.02, 0.02, 0.98, 0.45)
 
 [node name="Stars" type="MultiMeshInstance3D" parent="Constellation" unique_id=174064033]
-layers = 2
+layers = 3
 multimesh = SubResource("MultiMesh_3u2ue")
 
 [node name="Connections" type="MeshInstance3D" parent="Constellation" unique_id=196803681]
-layers = 2
+layers = 3
 material_override = SubResource("ShaderMaterial_maaia")

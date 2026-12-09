@@ -29,6 +29,8 @@ void fragment() {
     float rays = exp(-abs(p.x)*40.0-abs(p.y)*3.5) + exp(-abs(p.y)*40.0-abs(p.x)*3.5);
     float flash = exp(-age * flash_decay);
     vec3 tint = spectral_tint(data.y);
-    ALBEDO = tint * glow_energy * (core*1.1 + halo + rays*0.30) * (1.0+flash*(0.7+data.w*1.5));
-    ALPHA = depth_factor*fade*data.z*(1.0-smoothstep(0.65,1.0,r));
+    vec3 color = tint * glow_energy * (core*1.1 + halo + rays*0.30) * (1.0+flash*(0.7+data.w*1.5));
+    float alpha = depth_factor*fade*data.z*(1.0-smoothstep(0.65,1.0,r));
+	ALBEDO = color;
+	ALPHA = alpha;
 }
